@@ -33,7 +33,44 @@ Create small actionable issues scoped to one deliverable with:
 - Acceptance criteria and test cases.
 - Dependencies and relevant ADRs/quality gates.
 
-This document is the planning roadmap, not a populated GitHub issue backlog. Detailed issues should be generated in a dedicated next step and refined against the actual repository and implementation state.
+The initial P0 engineering backlog is now tracked in [GitHub Issues](https://github.com/pueblomo/Skillkeeper/issues). Each issue includes scope, benefit, acceptance criteria, test requirements, dependencies and specification links. The issue titles encode priority and vertical slice; refine task size as implementation progresses.
+
+## Implementation issue index
+
+| Slice | Issue | Depends on |
+| --- | --- | --- |
+| S1 | [#1 — Bootstrap Rust/Axum + React application and CI](https://github.com/pueblomo/Skillkeeper/issues/1) | — |
+| S1 | [#2 — Implement first-run identity, authentication and owner authorization](https://github.com/pueblomo/Skillkeeper/issues/2) | [#1](https://github.com/pueblomo/Skillkeeper/issues/1) |
+| S1 | [#3 — Create, edit, pause and archive skills and competencies](https://github.com/pueblomo/Skillkeeper/issues/3) | [#2](https://github.com/pueblomo/Skillkeeper/issues/2) |
+| S1 | [#4 — Implement competency graph, soft prerequisites and responsive editor](https://github.com/pueblomo/Skillkeeper/issues/4) | [#3](https://github.com/pueblomo/Skillkeeper/issues/3) |
+| S2 | [#5 — Build reusable exercise library and exercise detail](https://github.com/pueblomo/Skillkeeper/issues/5) | [#3](https://github.com/pueblomo/Skillkeeper/issues/3) |
+| S2 | [#6 — Implement session player, free practice, completion and reflection](https://github.com/pueblomo/Skillkeeper/issues/6) | [#5](https://github.com/pueblomo/Skillkeeper/issues/5), [#2](https://github.com/pueblomo/Skillkeeper/issues/2) |
+| S2 | [#7 — Support safe local attachments and learning evidence](https://github.com/pueblomo/Skillkeeper/issues/7) | [#6](https://github.com/pueblomo/Skillkeeper/issues/6) |
+| S3 | [#8 — Implement competency objectives, rubrics and confirmed mastery assessments](https://github.com/pueblomo/Skillkeeper/issues/8) | [#4](https://github.com/pueblomo/Skillkeeper/issues/4), [#7](https://github.com/pueblomo/Skillkeeper/issues/7) |
+| S3 | [#9 — Add durable domain-event outbox and idempotent handlers](https://github.com/pueblomo/Skillkeeper/issues/9) | [#6](https://github.com/pueblomo/Skillkeeper/issues/6), [#8](https://github.com/pueblomo/Skillkeeper/issues/8) |
+| S3 | [#10 — Implement XP ledger, overall level and optional gamification](https://github.com/pueblomo/Skillkeeper/issues/10) | [#9](https://github.com/pueblomo/Skillkeeper/issues/9) |
+| S3 | [#11 — Build Journey timeline and mastery history](https://github.com/pueblomo/Skillkeeper/issues/11) | [#10](https://github.com/pueblomo/Skillkeeper/issues/10) |
+| S4 | [#12 — Implement Quick Capture, knowledge inbox and competency-linked notes/resources](https://github.com/pueblomo/Skillkeeper/issues/12) | [#3](https://github.com/pueblomo/Skillkeeper/issues/3), [#7](https://github.com/pueblomo/Skillkeeper/issues/7) |
+| S4 | [#13 — Add bounded knowledge search and filters](https://github.com/pueblomo/Skillkeeper/issues/13) | [#12](https://github.com/pueblomo/Skillkeeper/issues/12) |
+| S4 | [#14 — Implement persistent review schedules and practical review outcomes](https://github.com/pueblomo/Skillkeeper/issues/14) | [#6](https://github.com/pueblomo/Skillkeeper/issues/6), [#8](https://github.com/pueblomo/Skillkeeper/issues/8) |
+| S4 | [#15 — Create basic flashcards and knowledge-review flow](https://github.com/pueblomo/Skillkeeper/issues/15) | [#12](https://github.com/pueblomo/Skillkeeper/issues/12), [#14](https://github.com/pueblomo/Skillkeeper/issues/14) |
+| S5 | [#16 — Implement deterministic next-action recommendation engine](https://github.com/pueblomo/Skillkeeper/issues/16) | [#5](https://github.com/pueblomo/Skillkeeper/issues/5), [#14](https://github.com/pueblomo/Skillkeeper/issues/14), [#15](https://github.com/pueblomo/Skillkeeper/issues/15), [#8](https://github.com/pueblomo/Skillkeeper/issues/8) |
+| S5 | [#17 — Build Today dashboard and quick-start/resume UX](https://github.com/pueblomo/Skillkeeper/issues/17) | [#16](https://github.com/pueblomo/Skillkeeper/issues/16), [#11](https://github.com/pueblomo/Skillkeeper/issues/11) |
+| S5 | [#18 — Record explainable learning-gap hypotheses and recommendation feedback](https://github.com/pueblomo/Skillkeeper/issues/18) | [#16](https://github.com/pueblomo/Skillkeeper/issues/16), [#9](https://github.com/pueblomo/Skillkeeper/issues/9) |
+| S6 | [#19 — Implement quests with outcome criteria and competency links](https://github.com/pueblomo/Skillkeeper/issues/19) | [#17](https://github.com/pueblomo/Skillkeeper/issues/17), [#4](https://github.com/pueblomo/Skillkeeper/issues/4) |
+| S6 | [#20 — Confirm quest completion and award quest XP once](https://github.com/pueblomo/Skillkeeper/issues/20) | [#19](https://github.com/pueblomo/Skillkeeper/issues/19), [#10](https://github.com/pueblomo/Skillkeeper/issues/10), [#7](https://github.com/pueblomo/Skillkeeper/issues/7) |
+| S7 | [#21 — Configure and verify existing Hermes Agent API connection](https://github.com/pueblomo/Skillkeeper/issues/21) | [#2](https://github.com/pueblomo/Skillkeeper/issues/2), [#1](https://github.com/pueblomo/Skillkeeper/issues/1) |
+| S7 | [#22 — Implement persistent asynchronous AI jobs with bounded execution](https://github.com/pueblomo/Skillkeeper/issues/22) | [#21](https://github.com/pueblomo/Skillkeeper/issues/21), [#9](https://github.com/pueblomo/Skillkeeper/issues/9) |
+| S7 | [#23 — Build scoped learning context and versioned structured AI task contracts](https://github.com/pueblomo/Skillkeeper/issues/23) | [#22](https://github.com/pueblomo/Skillkeeper/issues/22), [#19](https://github.com/pueblomo/Skillkeeper/issues/19), [#12](https://github.com/pueblomo/Skillkeeper/issues/12), [#18](https://github.com/pueblomo/Skillkeeper/issues/18) |
+| S7 | [#24 — Implement versioned suggestion inbox and atomic review/apply workflow](https://github.com/pueblomo/Skillkeeper/issues/24) | [#23](https://github.com/pueblomo/Skillkeeper/issues/23), [#4](https://github.com/pueblomo/Skillkeeper/issues/4), [#5](https://github.com/pueblomo/Skillkeeper/issues/5) |
+| S7 | [#25 — Generate bounded initial curricula from a learning goal using Hermes](https://github.com/pueblomo/Skillkeeper/issues/25) | [#24](https://github.com/pueblomo/Skillkeeper/issues/24), [#3](https://github.com/pueblomo/Skillkeeper/issues/3) |
+| S7 | [#26 — Generate a reviewable exercise proposal for a competency and time budget](https://github.com/pueblomo/Skillkeeper/issues/26) | [#25](https://github.com/pueblomo/Skillkeeper/issues/25), [#16](https://github.com/pueblomo/Skillkeeper/issues/16) |
+| S8 | [#27 — Evolve existing curricula with bounded, goal-relevant Hermes suggestions](https://github.com/pueblomo/Skillkeeper/issues/27) | [#26](https://github.com/pueblomo/Skillkeeper/issues/26), [#18](https://github.com/pueblomo/Skillkeeper/issues/18), [#24](https://github.com/pueblomo/Skillkeeper/issues/24), [#20](https://github.com/pueblomo/Skillkeeper/issues/20) |
+| S9 | [#28 — Implement complete versioned learner export and data ownership controls](https://github.com/pueblomo/Skillkeeper/issues/28) | [#27](https://github.com/pueblomo/Skillkeeper/issues/27), [#20](https://github.com/pueblomo/Skillkeeper/issues/20), [#15](https://github.com/pueblomo/Skillkeeper/issues/15), [#11](https://github.com/pueblomo/Skillkeeper/issues/11) |
+| S9 | [#29 — Provide consistent SQLite and attachment backup/restore with upgrade tests](https://github.com/pueblomo/Skillkeeper/issues/29) | [#28](https://github.com/pueblomo/Skillkeeper/issues/28), [#7](https://github.com/pueblomo/Skillkeeper/issues/7), [#22](https://github.com/pueblomo/Skillkeeper/issues/22) |
+| S9 | [#30 — Verify security boundaries and harden production configuration](https://github.com/pueblomo/Skillkeeper/issues/30) | [#27](https://github.com/pueblomo/Skillkeeper/issues/27), [#28](https://github.com/pueblomo/Skillkeeper/issues/28), [#29](https://github.com/pueblomo/Skillkeeper/issues/29) |
+| S9 | [#31 — Measure resource budgets and publish ARM64/AMD64 release images](https://github.com/pueblomo/Skillkeeper/issues/31) | [#27](https://github.com/pueblomo/Skillkeeper/issues/27), [#29](https://github.com/pueblomo/Skillkeeper/issues/29), [#1](https://github.com/pueblomo/Skillkeeper/issues/1) |
+| S9 | [#32 — Validate end-to-end learner journeys and MVP release readiness](https://github.com/pueblomo/Skillkeeper/issues/32) | [#30](https://github.com/pueblomo/Skillkeeper/issues/30), [#31](https://github.com/pueblomo/Skillkeeper/issues/31), [#29](https://github.com/pueblomo/Skillkeeper/issues/29), [#28](https://github.com/pueblomo/Skillkeeper/issues/28), [#27](https://github.com/pueblomo/Skillkeeper/issues/27), [#20](https://github.com/pueblomo/Skillkeeper/issues/20), [#17](https://github.com/pueblomo/Skillkeeper/issues/17) |
 
 ## Release milestones
 
