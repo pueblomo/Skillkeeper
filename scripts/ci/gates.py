@@ -2,10 +2,16 @@
 """Fail-closed quality gates. Standard library only, no project dependencies."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
 from pathlib import Path
+
+
+# Owner-reviewed narrow exception: only this exact trusted-main workflow.
+AUTO_MERGE_WORKFLOW_SHA256 = "e7277aac9bfa109ba11683433e610643719e4afe31e741c4f84bab4a3a561615"
+AUTO_MERGE_SCRIPT_SHA256 = "1bd325de82f7c60c497d06de8e18bae08b553cea99e8fce6ffcad16c8d5120ab"
 
 
 class GateFailure(ValueError):
@@ -141,9 +147,18 @@ def policy(root: Path = Path(".")) -> None:
             ref = value.strip().strip("'\"")
             if not ref.startswith("./") and not re.fullmatch(r"[^\s@]+@[0-9a-f]{40}", ref):
                 raise GateFailure(f"Unpinned action or reusable workflow in {path}: {ref}")
+        trusted_merge = path.relative_to(root).as_posix() == ".github/workflows/dependency-auto-merge.yml"
+        if trusted_merge:
+            require(["scripts/ci/dependency_auto_merge.py"], root)
+            if hashlib.sha256(path.read_bytes()).hexdigest() != AUTO_MERGE_WORKFLOW_SHA256:
+                raise GateFailure("Auto-merge workflow changed; separate owner review required")
+            if hashlib.sha256((root / "scripts/ci/dependency_auto_merge.py").read_bytes()).hexdigest() != AUTO_MERGE_SCRIPT_SHA256:
+                raise GateFailure("Auto-merge evaluator changed; separate owner review required")
+        if not trusted_merge and re.search(r"^\s*contents\s*:\s*write\b", source, re.MULTILINE):
+            raise GateFailure(f"Disallowed contents write permission in {path}")
         for forbidden in (r"^\s*(?:-\s*)?continue-on-error\s*:",
                           r"^\s*pull_request_target\s*:",
-                          r"^\s*(?:contents|security-events|actions|packages|id-token)\s*:\s*write\b",
+                          r"^\s*(?:pull-requests|security-events|actions|packages|id-token)\s*:\s*write\b",
                           r"\|\|\s*true(?:\s|$)"):
             if re.search(forbidden, source, re.MULTILINE):
                 raise GateFailure(f"Disallowed workflow bypass or permission in {path}: {forbidden}")

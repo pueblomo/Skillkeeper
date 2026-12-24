@@ -1,10 +1,10 @@
 # Quality gates
 
-Status: initial CI quality-gate harness defined in [Quality Gates workflow](../../.github/workflows/quality-gates.yml). Application scaffold is not present yet. Backend, frontend, SAST and dependent tests deliberately cannot pass until real inputs exist. The gate is not proof of quality until exercised on the actual application. Branch rules must be configured separately in GitHub.
+Status: the CI harness in the [Quality Gates workflow](../../.github/workflows/quality-gates.yml) and initial application scaffold are defined. The repository owner configured the active [Protect main ruleset](https://github.com/pueblomo/Skillkeeper/rules/30415226), requiring the `Quality Gate` status check with strict up-to-date branches, pull requests, no force pushes/deletion and no bypass actors. Full validation on the bootstrap PR is required before autonomous feature development.
 
 ## Mandatory merge gate
 
-All changes must use a pull request. Protect main with required status check **Quality Gate**, require the branch to be current with main, prevent direct pushes/force pushes/deletions and disallow bypass where possible. The aggregate job fails for failure, cancellation, skip or missing success from any required stage. GitHub-hosted CI is separate from the self-hosted application. An owner must review changes to CI, tests, thresholds, security policy and dependency/toolchain configuration. CODEOWNERS provides review routing, not merge protection by itself. A solo maintainer cannot approve their own PR; do not require a reviewer that cannot exist without arranging an independent reviewer or explicit owner-controlled policy process.
+All changes must use a pull request. Protect main with required status check **Quality Gate**, require the branch to be current with main, prevent direct pushes/force pushes/deletions and disallow bypass where possible. The aggregate job fails for failure, cancellation, skip or missing success from any required stage. GitHub-hosted CI is separate from the self-hosted application. An owner must review changes to CI, tests, thresholds, security policy and dependency/toolchain configuration, except for strictly eligible dependency-version-only updates under the owner-authorized dependency auto-merge policy below. CODEOWNERS provides review routing, not merge protection by itself. A solo maintainer cannot approve their own PR; do not require a reviewer that cannot exist without arranging an independent reviewer or explicit owner-controlled policy process.
 
 ### Enforced CI stages
 
@@ -30,7 +30,11 @@ See [AGENTS.md](../../AGENTS.md). AI agents may not weaken CI, coverage threshol
 
 ### Validation status
 
-The evaluator has automated positive/negative controls in scripts/ci/test_gates.py. The full pipeline cannot yet be validated on application source. Run the initial bootstrap PR and intentionally failing test/coverage/security-policy PR to demonstrate positive and negative merge behavior before progressing to feature issues. Real resource benchmark targets below are separate from CI smoke limits.
+The evaluator has automated positive/negative controls in scripts/ci/test_gates.py. The active ruleset was verified via GitHub. Run the initial bootstrap PR and deliberately incomplete negative-control PR to demonstrate positive and negative merge behavior before progressing to feature issues. Track evidence and owner authorization in [#36](https://github.com/pueblomo/Skillkeeper/issues/36). Real resource benchmark targets below are separate from CI smoke limits.
+
+## Dependency maintenance
+
+[Automated dependency maintenance](dependency-maintenance.md) adds weekly Dependabot version checks, security-update PRs when enabled and daily read-only vulnerability auditing. Every dependency PR must pass the full required Quality Gate. The owner-authorized trusted-main auto-merge workflow additionally verifies genuine signed Dependabot commits, version-only changes, all reported checks and the exact head; otherwise the PR stays open for owner review. The exact workflow and evaluator fingerprints define the only contents-write exception to the workflow policy. The daily audit does not replace the required PR checks or deploy updates to a running instance.
 
 ## Resource budget
 

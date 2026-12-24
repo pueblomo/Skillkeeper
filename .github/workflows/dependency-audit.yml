@@ -1,0 +1,92 @@
+name: Dependency Audit
+
+on:
+  # Check the locked application even when no dependency PR is open.
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  # Exercise this workflow before merging changes to its own configuration.
+  # All ordinary Dependabot PRs already run the full mandatory Quality Gate.
+  pull_request:
+    paths:
+      - '.github/dependabot.yml'
+      - '.github/workflows/dependency-audit.yml'
+      - '.github/ci/grype.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  rust:
+    name: Audit locked Rust dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci/gates.py require backend/Cargo.toml backend/Cargo.lock
+      - run: rustup toolchain install 1.100.1 --profile minimal
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-audit
+          checksum: 'true'
+          fallback: none
+      - name: Scan Cargo.lock with RustSec
+        working-directory: backend
+        run: cargo +1.100.1 audit --file Cargo.lock
+
+  npm:
+    name: Audit locked npm dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci/gates.py require frontend/package.json frontend/package-lock.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install locked dependencies without lifecycle scripts
+        working-directory: frontend
+        run: npm ci --ignore-scripts --no-audit
+      - name: Scan all npm dependencies, including development dependencies
+        working-directory: frontend
+        run: npm audit --audit-level=high
+
+  container:
+    name: Rebuild and audit container dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci/gates.py require Dockerfile compose.yml backend/Cargo.lock frontend/package-lock.json
+      - name: Rebuild with current base-image security updates
+        run: |
+          docker compose config --quiet
+          docker build --pull --tag skillkeeper-audit:local .
+      - name: Enforce existing image policy
+        run: |
+          user="$(docker image inspect --format '{{.Config.User}}' skillkeeper-audit:local)"
+          python3 scripts/ci/gates.py image "$user" "$(docker image inspect --format '{{.Size}}' skillkeeper-audit:local)"
+      - name: Scan rebuilt image (including unfixed high and critical vulnerabilities)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: skillkeeper-audit:local
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: false
+          output-format: table
+          cache-db: false
+          config: .github/ci/grype.yaml
