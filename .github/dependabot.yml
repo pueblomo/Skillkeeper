@@ -11,7 +11,7 @@ updates:
       timezone: Europe/Berlin
     allow:
       - dependency-type: all
-    versioning-strategy: increase-if-necessary
+    versioning-strategy: auto
     open-pull-requests-limit: 5
     cooldown:
       default-days: 7
