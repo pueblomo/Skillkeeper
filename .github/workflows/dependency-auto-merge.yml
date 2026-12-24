@@ -1,0 +1,43 @@
+name: Dependency Auto-Merge
+
+on:
+  workflow_run:
+    workflows: [Quality Gates, Dependency Audit]
+    types: [completed]
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependency-auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Merge verified green dependency PRs
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      checks: read
+      statuses: read
+      actions: read
+    steps:
+      # Never checkout a PR, consume its artifacts/caches, or execute PR code
+      # with this token. Read only the trusted default-branch revision.
+      - name: Evaluate and merge from trusted main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/dependency_auto_merge.py?ref=${GITHUB_SHA}" --jq .content |
+            base64 --decode > "$RUNNER_TEMP/dependency_auto_merge.py"
+          python3 -I "$RUNNER_TEMP/dependency_auto_merge.py"

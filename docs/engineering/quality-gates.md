@@ -4,7 +4,7 @@ Status: the CI harness in the [Quality Gates workflow](../../.github/workflows/q
 
 ## Mandatory merge gate
 
-All changes must use a pull request. Protect main with required status check **Quality Gate**, require the branch to be current with main, prevent direct pushes/force pushes/deletions and disallow bypass where possible. The aggregate job fails for failure, cancellation, skip or missing success from any required stage. GitHub-hosted CI is separate from the self-hosted application. An owner must review changes to CI, tests, thresholds, security policy and dependency/toolchain configuration. CODEOWNERS provides review routing, not merge protection by itself. A solo maintainer cannot approve their own PR; do not require a reviewer that cannot exist without arranging an independent reviewer or explicit owner-controlled policy process.
+All changes must use a pull request. Protect main with required status check **Quality Gate**, require the branch to be current with main, prevent direct pushes/force pushes/deletions and disallow bypass where possible. The aggregate job fails for failure, cancellation, skip or missing success from any required stage. GitHub-hosted CI is separate from the self-hosted application. An owner must review changes to CI, tests, thresholds, security policy and dependency/toolchain configuration, except for strictly eligible dependency-version-only updates under the owner-authorized dependency auto-merge policy below. CODEOWNERS provides review routing, not merge protection by itself. A solo maintainer cannot approve their own PR; do not require a reviewer that cannot exist without arranging an independent reviewer or explicit owner-controlled policy process.
 
 ### Enforced CI stages
 
@@ -34,7 +34,7 @@ The evaluator has automated positive/negative controls in scripts/ci/test_gates.
 
 ## Dependency maintenance
 
-[Automated dependency maintenance](dependency-maintenance.md) adds weekly Dependabot version checks, security-update PRs when enabled and daily read-only vulnerability auditing. Every dependency PR must still pass the full required Quality Gate and receive owner review. The daily audit does not replace the required PR checks or deploy updates to a running instance.
+[Automated dependency maintenance](dependency-maintenance.md) adds weekly Dependabot version checks, security-update PRs when enabled and daily read-only vulnerability auditing. Every dependency PR must pass the full required Quality Gate. The owner-authorized trusted-main auto-merge workflow additionally verifies genuine signed Dependabot commits, version-only changes, all reported checks and the exact head; otherwise the PR stays open for owner review. The exact workflow and evaluator fingerprints define the only contents-write exception to the workflow policy. The daily audit does not replace the required PR checks or deploy updates to a running instance.
 
 ## Resource budget
 
