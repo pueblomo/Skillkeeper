@@ -13,7 +13,7 @@ COPY backend/Cargo.toml backend/Cargo.lock ./
 COPY backend/src/ ./src/
 RUN cargo build --locked --release --bin skillkeeper
 
-FROM alpine:3.24 AS runtime
+FROM alpine:3.25 AS runtime
 RUN apk upgrade --no-cache && \
     addgroup -S -g 10001 skillkeeper && \
     adduser -S -D -H -u 10001 -G skillkeeper skillkeeper && \
