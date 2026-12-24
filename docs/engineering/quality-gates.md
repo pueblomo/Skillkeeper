@@ -1,6 +1,6 @@
 # Quality gates
 
-Status: initial CI quality-gate harness defined in [Quality Gates workflow](../../.github/workflows/quality-gates.yml). Application scaffold is not present yet. Backend, frontend, SAST and dependent tests deliberately cannot pass until real inputs exist. The gate is not proof of quality until exercised on the actual application. Branch rules must be configured separately in GitHub.
+Status: the CI harness in the [Quality Gates workflow](../../.github/workflows/quality-gates.yml) and initial application scaffold are defined. The repository owner configured the active [Protect main ruleset](https://github.com/pueblomo/Skillkeeper/rules/30415226), requiring the `Quality Gate` status check with strict up-to-date branches, pull requests, no force pushes/deletion and no bypass actors. Full validation on the bootstrap PR is required before autonomous feature development.
 
 ## Mandatory merge gate
 
@@ -30,7 +30,7 @@ See [AGENTS.md](../../AGENTS.md). AI agents may not weaken CI, coverage threshol
 
 ### Validation status
 
-The evaluator has automated positive/negative controls in scripts/ci/test_gates.py. The full pipeline cannot yet be validated on application source. Run the initial bootstrap PR and intentionally failing test/coverage/security-policy PR to demonstrate positive and negative merge behavior before progressing to feature issues. Real resource benchmark targets below are separate from CI smoke limits.
+The evaluator has automated positive/negative controls in scripts/ci/test_gates.py. The active ruleset was verified via GitHub. Run the initial bootstrap PR and deliberately incomplete negative-control PR to demonstrate positive and negative merge behavior before progressing to feature issues. Track evidence and owner authorization in [#36](https://github.com/pueblomo/Skillkeeper/issues/36). Real resource benchmark targets below are separate from CI smoke limits.
 
 ## Resource budget
 
