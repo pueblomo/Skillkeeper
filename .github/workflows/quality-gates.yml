@@ -1,0 +1,243 @@
+name: Quality Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  policy:
+    name: Repository policy and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/ci -p 'test_*.py' -v
+      - run: python3 scripts/ci/gates.py policy
+      - name: Install pinned policy tools
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          go install github.com/zricethezav/gitleaks/v8@v8.24.3
+      - name: Check GitHub Actions syntax
+        run: |
+          "$(go env GOPATH)/bin/actionlint" -color
+      - name: Scan tracked Git history for secrets
+        run: '"$(go env GOPATH)/bin/gitleaks" git --redact=100 --no-banner --log-opts="--all" .'
+
+  backend:
+    name: Rust quality, tests and dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Require actual backend and lockfile
+        working-directory: .
+        run: python3 scripts/ci/gates.py require backend/Cargo.toml backend/Cargo.lock backend/src/lib.rs backend/src/main.rs
+      - name: Install toolchain
+        run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy --component llvm-tools-preview
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-llvm-cov,cargo-audit
+          checksum: 'true'
+          fallback: none
+      - name: Rust formatting
+        run: cargo +1.100.1 fmt --all -- --check
+      - name: Clippy (all targets, warnings are errors)
+        run: cargo +1.100.1 clippy --locked --workspace --all-targets --all-features -- -D warnings
+      - name: Production code restrictions
+        run: cargo +1.100.1 clippy --locked --workspace --lib --bins --all-features -- -D warnings -F unsafe_code -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::todo -D clippy::unimplemented
+      - name: RustSec audit
+        run: cargo +1.100.1 audit --file Cargo.lock
+      - name: Unit and integration tests with coverage
+        run: cargo +1.100.1 llvm-cov --locked --workspace --all-features --all-targets --fail-under-lines 80 --fail-under-functions 75
+      - name: Documentation tests
+        run: cargo +1.100.1 test --locked --workspace --all-features --doc
+      - name: Release compilation
+        run: cargo +1.100.1 build --locked --workspace --release --all-features
+
+  frontend:
+    name: TypeScript quality, tests and dependencies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Require real frontend inputs
+        working-directory: .
+        run: python3 scripts/ci/gates.py require frontend/package.json frontend/package-lock.json frontend/tsconfig.json frontend/index.html
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - name: Prettier
+        run: ./node_modules/.bin/prettier --check .
+      - name: ESLint (zero warnings)
+        run: ./node_modules/.bin/eslint . --max-warnings 0
+      - name: Typecheck all configured projects
+        run: ./node_modules/.bin/tsc -b --pretty false
+      - name: Unit and component tests with full-source coverage
+        run: |
+          rm -rf coverage
+          ./node_modules/.bin/vitest run --passWithNoTests=false --coverage.enabled --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text --coverage.reporter=json-summary
+          python3 ../scripts/ci/gates.py coverage coverage/coverage-summary.json
+      - name: Production build
+        run: ./node_modules/.bin/vite build
+      - name: Validate build presence
+        run: test -s dist/index.html
+
+  sast:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [rust, javascript-typescript]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Require application source
+        run: python3 scripts/ci/gates.py require backend/Cargo.toml backend/Cargo.lock frontend/package.json frontend/package-lock.json
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - name: Analyze and emit SARIF locally (no write token)
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          output: ${{ runner.temp }}/codeql-results
+          upload: never
+          upload-database: false
+      - name: Fail on high/critical security findings or error-level findings
+        run: python3 scripts/ci/gates.py sarif "$RUNNER_TEMP/codeql-results"
+
+  browser:
+    name: Browser integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install Rust toolchain for application test server
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Require Playwright config
+        run: python3 scripts/ci/gates.py require frontend/playwright.config.ts
+      - name: Install locked dependencies and browser
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: Run real end-to-end tests, with no external Hermes
+        working-directory: frontend
+        env:
+          CI: 'true'
+          RUSTUP_TOOLCHAIN: '1.100.1'
+          SKILLKEEPER_AI_ENABLED: 'false'
+        run: ./node_modules/.bin/playwright test --project=chromium --forbid-only --retries=0
+
+  image:
+    name: Container build, vulnerability scan and smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Require production deployment files
+        run: python3 scripts/ci/gates.py require Dockerfile compose.yml
+      - name: Validate compose and build image
+        run: |
+          docker compose config --quiet
+          docker build --pull --tag skillkeeper-ci:local .
+      - name: Check non-root runtime and unpacked image size
+        run: |
+          user="$(docker image inspect --format '{{.Config.User}}' skillkeeper-ci:local)"
+          python3 scripts/ci/gates.py image "$user" "$(docker image inspect --format '{{.Size}}' skillkeeper-ci:local)"
+      - name: Scan image for high and critical vulnerabilities (including unfixed)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: skillkeeper-ci:local
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: false
+          output-format: table
+          cache-db: false
+          config: .github/ci/grype.yaml
+      - name: Smoke test health and restart under memory limit
+        run: |
+          docker volume create skillkeeper-ci-data
+          docker run --detach --name skillkeeper-ci --memory 128m --memory-swap 128m --publish 127.0.0.1:8080:8080 --mount type=volume,source=skillkeeper-ci-data,target=/data -e SKILLKEEPER_AI_ENABLED=false skillkeeper-ci:local
+          curl --retry 25 --retry-all-errors --retry-delay 2 --max-time 3 --fail --silent --show-error http://127.0.0.1:8080/health > /dev/null
+          docker restart skillkeeper-ci
+          curl --retry 25 --retry-all-errors --retry-delay 2 --max-time 3 --fail --silent --show-error http://127.0.0.1:8080/health > /dev/null
+      - name: Cleanup and diagnostics
+        if: always()
+        run: |
+          if docker container inspect skillkeeper-ci >/dev/null 2>&1; then
+            docker logs --tail 100 skillkeeper-ci
+            docker rm --force skillkeeper-ci
+          fi
+          if docker volume inspect skillkeeper-ci-data >/dev/null 2>&1; then
+            docker volume rm skillkeeper-ci-data
+          fi
+
+  gate:
+    name: Quality Gate
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [policy, backend, frontend, sast, browser, image]
+    steps:
+      - name: Require every mandatory job to succeed
+        env:
+          POLICY: ${{ needs.policy.result }}
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          SAST: ${{ needs.sast.result }}
+          BROWSER: ${{ needs.browser.result }}
+          IMAGE: ${{ needs.image.result }}
+        run: |
+          for job in POLICY BACKEND FRONTEND SAST BROWSER IMAGE; do
+            result="${!job}"
+            echo "$job: $result"
+            if [[ "$result" != success ]]; then
+              echo "::error::$job did not succeed"
+              exit 1
+            fi
+          done

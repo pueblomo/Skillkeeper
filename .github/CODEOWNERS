@@ -1,0 +1,15 @@
+# Quality controls are owner-reviewed. Configure branch rules separately.
+# If the owner authors a PR, a different eligible reviewer is needed when
+# code-owner approval is required; alternatively use explicit owner review process.
+/.github/ @pueblomo
+/scripts/ci/ @pueblomo
+/AGENTS.md @pueblomo
+/docs/engineering/quality-gates.md @pueblomo
+/rust-toolchain.toml @pueblomo
+/Dockerfile @pueblomo
+/compose.yml @pueblomo
+/backend/Cargo.toml @pueblomo
+/backend/Cargo.lock @pueblomo
+/frontend/package.json @pueblomo
+/frontend/package-lock.json @pueblomo
+/frontend/*config* @pueblomo

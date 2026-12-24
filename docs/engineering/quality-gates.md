@@ -1,6 +1,36 @@
 # Quality gates
 
-Status: proposed engineering acceptance criteria. These are targets, not measured performance or claims of an implemented application.
+Status: initial CI quality-gate harness defined in [Quality Gates workflow](../../.github/workflows/quality-gates.yml). Application scaffold is not present yet. Backend, frontend, SAST and dependent tests deliberately cannot pass until real inputs exist. The gate is not proof of quality until exercised on the actual application. Branch rules must be configured separately in GitHub.
+
+## Mandatory merge gate
+
+All changes must use a pull request. Protect main with required status check **Quality Gate**, require the branch to be current with main, prevent direct pushes/force pushes/deletions and disallow bypass where possible. The aggregate job fails for failure, cancellation, skip or missing success from any required stage. GitHub-hosted CI is separate from the self-hosted application. An owner must review changes to CI, tests, thresholds, security policy and dependency/toolchain configuration. CODEOWNERS provides review routing, not merge protection by itself. A solo maintainer cannot approve their own PR; do not require a reviewer that cannot exist without arranging an independent reviewer or explicit owner-controlled policy process.
+
+### Enforced CI stages
+
+| Job | Blocking checks |
+| --- | --- |
+| Repository policy and secrets | actionlint, pinned-action/permission checks, Markdown reference checks, gate evaluator unit tests with negative controls, Gitleaks full Git-history scan |
+| Rust quality, tests and dependencies | locked Cargo inputs, rustfmt, Clippy warnings-as-errors, no production unsafe/unwrap/expect/panic/todo/unimplemented, RustSec audit, tests, ≥80% lines and ≥75% functions, doctests, release build |
+| TypeScript quality, tests and dependencies | locked npm install, audit high/critical, Prettier, ESLint zero warnings, TypeScript build checks, Vitest real tests and source coverage, Vite production build |
+| CodeQL (Rust and JavaScript/TypeScript) | security-extended static analysis; SARIF evaluator fails on security severity ≥7.0 or error-level finding, malformed/missing report; review remaining findings |
+| Browser integration tests | Playwright Chromium with no retries, real tests, no external Hermes |
+| Container build, vulnerability scan and smoke test | compose validation, actual Docker build, nonzero numeric UID, unpacked image ≤100 MiB, Grype high/critical including unfixed, health and restart under 128 MiB memory limit with AI disabled |
+| Quality Gate | Every mandatory job must succeed; no skipped/neutral bypass |
+
+Frontend thresholds: 80% lines/statements, 75% functions/branches; zero-denominator branches/functions can only be not applicable where none exist. Coverage is a floor, not a substitute for meaningful domain assertions. Do not exclude code merely to meet thresholds. Security scans are useful signals, not proof of absence of vulnerabilities.
+
+### Bootstrap contract (Issue #1)
+
+Implement real backend/Cargo.toml, Cargo.lock, src/lib.rs and src/main.rs with a pinned Rust toolchain; frontend/package.json and package-lock.json, tsconfig.json, index.html, actual source, strict TypeScript configuration, ESLint/Prettier, Vitest + coverage, Playwright config defining a chromium project and real tests. Include production Dockerfile and compose.yml with explicit numeric non-root USER, default port 8080, persistent /data, /health endpoint and optional AI disabled (including SKILLKEEPER_AI_ENABLED=false). Playwright config starts a local test server with isolated data and no real Hermes. No production code is included by the quality-gate harness alone. All dev tooling must be present in lockfiles, no arbitrary downloads by test scripts. If an install lifecycle script is legitimately required, request a reviewed narrow policy change rather than disabling install controls broadly.
+
+### AI-SDLC guardrails
+
+See [AGENTS.md](../../AGENTS.md). AI agents may not weaken CI, coverage thresholds, tests, lint, dependency auditing or auth/owner constraints to make a task pass. Any exception requires an explicit separately reviewed policy change and recorded rationale. Test negative cases, not only happy paths. The actual GitHub ruleset/required check must be independently verified before authorizing autonomous development.
+
+### Validation status
+
+The evaluator has automated positive/negative controls in scripts/ci/test_gates.py. The full pipeline cannot yet be validated on application source. Run the initial bootstrap PR and intentionally failing test/coverage/security-policy PR to demonstrate positive and negative merge behavior before progressing to feature issues. Real resource benchmark targets below are separate from CI smoke limits.
 
 ## Resource budget
 
