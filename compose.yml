@@ -1,0 +1,21 @@
+services:
+  skillkeeper:
+    build:
+      context: .
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - skillkeeper-data:/data
+    environment:
+      SKILLKEEPER_AI_ENABLED: 'false'
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 128
+    restart: unless-stopped
+
+volumes:
+  skillkeeper-data:

@@ -2,6 +2,11 @@
 
 Planning baseline, not a commitment to dates or completed work. Develop vertical slices so every increment is deployable and testable. Dependencies are ordered, but use short feedback loops and avoid implementing every planned entity upfront. P0 and P1 scope defined in the [MVP specification](../product/mvp.md).
 
+## S0 — Quality gate foundation (precondition)
+
+- [#36 — Enforce protected main and prove quality gates before autonomous development](https://github.com/pueblomo/Skillkeeper/issues/36). The workflow and policy tests are committed; the initial GitHub Actions run [failed closed as intended](https://github.com/pueblomo/Skillkeeper/actions/runs/51560325807) because the app does not exist yet, while repository policy, workflow syntax and secret scan passed.
+- Configure branch protection and verify a blocked merge on a deliberately failing PR. Complete only the minimal owner-approved S1 bootstrap (#1) to demonstrate that the full gate passes on real code. No autonomous feature work (#2 onward) before both #36 and #1 are complete.
+
 ## P0 vertical slices
 
 | Slice | Deliverable | Primary benefit | Exit criteria |
@@ -16,7 +21,7 @@ Planning baseline, not a commitment to dates or completed work. Develop vertical
 | S8 Adaptive learning | Bounded dynamic proposals, graph revision/validation, dedup and gap interpretation | Adaptive learning | Safe extension/reuse, validated diff, stale rejection, failure/cancellation, no autonomous mutations |
 | S9 Release readiness | Complete export, backup/restore, docs, ARM64/AMD64 release images, performance and security checks | Usable self-hosted release | All P0 stories complete; E2E and quality gates verified; three representative domain journeys pass |
 
-During S1 implement basic CI (format, lint, test, build), security foundation, DB migrations and health checks. Durable event/outbox and job mechanics are introduced when needed by subsequent slices. Store no live secrets in git. Include mobile UX, empty/loading/error states and tests in each relevant slice.
+The S1 bootstrap must satisfy the existing [mandatory quality gates](quality-gates.md) before domain features begin. Implement the security foundation, DB migrations and health checks in S1. Durable event/outbox and job mechanics are introduced when needed by subsequent slices. Store no live secrets in git. Include mobile UX, empty/loading/error states and tests in each relevant slice.
 
 ## P1 after MVP
 
@@ -39,8 +44,9 @@ The initial P0 engineering backlog is now tracked in [GitHub Issues](https://git
 
 | Slice | Issue | Depends on |
 | --- | --- | --- |
-| S1 | [#1 — Bootstrap Rust/Axum + React application and CI](https://github.com/pueblomo/Skillkeeper/issues/1) | — |
-| S1 | [#2 — Implement first-run identity, authentication and owner authorization](https://github.com/pueblomo/Skillkeeper/issues/2) | [#1](https://github.com/pueblomo/Skillkeeper/issues/1) |
+| S0 | [#36 — Enforce protected main and prove quality gates](https://github.com/pueblomo/Skillkeeper/issues/36) | Owner-approved #1 for positive validation |
+| S1 | [#1 — Bootstrap Rust/Axum + React application and CI](https://github.com/pueblomo/Skillkeeper/issues/1) | S0 branch protection before merge |
+| S1 | [#2 — Implement first-run identity, authentication and owner authorization](https://github.com/pueblomo/Skillkeeper/issues/2) | [#1](https://github.com/pueblomo/Skillkeeper/issues/1), [#36](https://github.com/pueblomo/Skillkeeper/issues/36) |
 | S1 | [#3 — Create, edit, pause and archive skills and competencies](https://github.com/pueblomo/Skillkeeper/issues/3) | [#2](https://github.com/pueblomo/Skillkeeper/issues/2) |
 | S1 | [#4 — Implement competency graph, soft prerequisites and responsive editor](https://github.com/pueblomo/Skillkeeper/issues/4) | [#3](https://github.com/pueblomo/Skillkeeper/issues/3) |
 | S2 | [#5 — Build reusable exercise library and exercise detail](https://github.com/pueblomo/Skillkeeper/issues/5) | [#3](https://github.com/pueblomo/Skillkeeper/issues/3) |

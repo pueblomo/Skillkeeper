@@ -6,7 +6,7 @@ Skillkeeper combines personal learning management, competency graphs, knowledge 
 
 The learner owns their data and their learning path. A configurable Hermes Agent can propose improvements, but the core learning loop works without AI.
 
-**Status:** Product and architecture planning. No production implementation is available yet.
+**Status:** Initial application bootstrap (S1). The Rust server, compiled React shell, health endpoint and container definition are available. Authentication and learning features are not implemented yet; use this build for development only.
 
 ## Product principles
 
@@ -31,12 +31,62 @@ The learner owns their data and their learning path. A configurable Hermes Agent
 | [Architecture decisions](docs/architecture/decisions.md) | Decision records and rationale |
 | [Delivery roadmap](docs/engineering/roadmap.md) | Vertical slices, dependencies and MVP release scope |
 | [Quality gates](docs/engineering/quality-gates.md) | Engineering standards, tests, resource targets and release criteria |
+| [Dependency maintenance](docs/engineering/dependency-maintenance.md) | Scheduled dependency updates, security audits and review process |
 
 ## Proposed technology stack
 
 Rust, Axum, Tokio, SQLx, SQLite, React, TypeScript, Vite, Tailwind CSS, React Flow and Hermes Agent. The production frontend consists of static assets served by the Rust application.
 
-The repository does not yet contain runnable application code. The documentation is the baseline for implementation and will evolve through versioned decisions.
+The runtime is one Rust process serving compiled frontend assets. SQLite and Hermes support are planned in later issues; neither is needed for this bootstrap.
+
+## Run the bootstrap
+
+Prerequisites: Docker Engine/Desktop with Compose v2. From the repository root:
+
+```sh
+docker compose up --build -d
+curl --fail http://127.0.0.1:8080/health
+docker compose ps
+```
+
+Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness because those modules are not implemented yet. The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and has a named volume at `/data` reserved for future persistent state. `docker compose down` stops the service without deleting the data volume. Keep the port local/private: this bootstrap has no authentication and must not be exposed publicly or used to store personal data. No Hermes connection is made.
+
+## Local development
+
+Prerequisites: Rust 1.100.1 (via the checked-in toolchain file), Node.js 24 and npm. First compile the frontend:
+
+```sh
+cd frontend
+npm ci --ignore-scripts
+npm run build
+cd ../backend
+cargo run --locked
+```
+
+The Rust server reads `SKILLKEEPER_BIND_ADDR` (default `127.0.0.1:8080`) and `SKILLKEEPER_STATIC_DIR` (default `../frontend/dist`, relative to the process working directory). It fails to start if the compiled index is missing or empty. `SKILLKEEPER_AI_ENABLED=false` is reserved for later optional integration; there is no AI execution in this build. For frontend hot reload, start `npm run dev` in `frontend/` while the Rust server is running; Vite proxies `/health` to port 8080.
+
+Run the local checks from each directory:
+
+```sh
+# backend/
+cargo fmt --all -- --check
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo test --locked
+cargo llvm-cov --locked --workspace --all-features --all-targets --fail-under-lines 80 --fail-under-functions 75
+cargo build --locked --release
+
+# frontend/
+npm run format:check
+npm run lint
+npm run typecheck
+npm run test:coverage
+npm run build
+npm audit --audit-level=high
+./node_modules/.bin/playwright install chromium
+npm run test:e2e
+```
+
+The coverage command requires `cargo-llvm-cov`; Playwright starts an isolated Rust server on port 4173 and serves real compiled assets. The complete CI, including dependency audits, CodeQL, Gitleaks and container scan, is specified in the [quality gates](docs/engineering/quality-gates.md).
 
 ## License
 
