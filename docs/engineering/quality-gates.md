@@ -32,6 +32,10 @@ See [AGENTS.md](../../AGENTS.md). AI agents may not weaken CI, coverage threshol
 
 The evaluator has automated positive/negative controls in scripts/ci/test_gates.py. The active ruleset was verified via GitHub. Run the initial bootstrap PR and deliberately incomplete negative-control PR to demonstrate positive and negative merge behavior before progressing to feature issues. Track evidence and owner authorization in [#36](https://github.com/pueblomo/Skillkeeper/issues/36). Real resource benchmark targets below are separate from CI smoke limits.
 
+## Dependency maintenance
+
+[Automated dependency maintenance](dependency-maintenance.md) adds weekly Dependabot version checks, security-update PRs when enabled and daily read-only vulnerability auditing. Every dependency PR must still pass the full required Quality Gate and receive owner review. The daily audit does not replace the required PR checks or deploy updates to a running instance.
+
 ## Resource budget
 
 Measure the release build on a low-resource ARM64 system (e.g. Apple Silicon Linux container) with documented configuration, representative seeded data, and no competing artificial load. Record environment, database size, concurrency, tooling and sample window. Report app/container metrics separately from Docker VM, host and Hermes inference; do not treat them as total system usage.

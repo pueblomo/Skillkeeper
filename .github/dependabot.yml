@@ -1,6 +1,90 @@
 version: 2
 updates:
+  # Audit transitive crates as well as direct dependencies. Keep potentially
+  # breaking (including 0.x minor) upgrades in separate reviewable PRs.
+  - package-ecosystem: cargo
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    allow:
+      - dependency-type: all
+    versioning-strategy: increase-if-necessary
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      cargo-patches:
+        patterns: ['*']
+        update-types: [patch]
+    commit-message:
+      prefix: 'chore(deps)'
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:15'
+      timezone: Europe/Berlin
+    versioning-strategy: increase
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      react-compatible:
+        patterns: [react, react-dom, '@types/react', '@types/react-dom']
+        update-types: [patch, minor]
+      vite-vitest-compatible:
+        patterns: [vite, '@vitejs/*', vitest, '@vitest/*']
+        update-types: [patch, minor]
+      npm-patches:
+        patterns: ['*']
+        update-types: [patch]
+    commit-message:
+      prefix: 'chore(deps)'
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+    ignore:
+      # Node 24 is the selected runtime/tooling major. Coordinated toolchain
+      # migrations are reviewed separately; routine Node 24 updates continue.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      # Rust's exact compiler version is shared by rust-toolchain.toml,
+      # Dockerfile and CI. Do not silently advance the builder on its own.
+      # A coordinated change is required; daily audits still scan dependencies.
+      - dependency-name: rust
+        update-types:
+          - 'version-update:semver-major'
+          - 'version-update:semver-minor'
+          - 'version-update:semver-patch'
+    commit-message:
+      prefix: 'chore(deps)'
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: '06:45'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    groups:
+      action-patches:
+        patterns: ['*']
+        update-types: [patch]
+    commit-message:
+      prefix: 'chore(ci)'
