@@ -75,6 +75,39 @@ class GatesTest(unittest.TestCase):
         with self.assertRaises(GateFailure):
             policy(self.root)
 
+    def test_write_permission_only_in_exact_trusted_merge_workflow(self):
+        for name in ("AGENTS.md", ".github/CODEOWNERS",
+                     "docs/engineering/quality-gates.md", "README.md",
+                     "scripts/ci/dependency_auto_merge.py"):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("test", encoding="utf-8")
+        folder = self.root / ".github/workflows"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "quality-gates.yml").write_text(
+            "name: Quality Gate\nneeds: [policy, backend, frontend, sast, browser, image]\n")
+        source = (Path(__file__).resolve().parents[2] /
+                  ".github/workflows/dependency-auto-merge.yml").read_bytes()
+        evaluator = self.root / "scripts/ci/dependency_auto_merge.py"
+        script = Path(__file__).with_name("dependency_auto_merge.py").read_bytes()
+        evaluator.write_bytes(script)
+        trusted = folder / "dependency-auto-merge.yml"
+        trusted.write_bytes(source)
+        policy(self.root)
+        trusted.write_bytes(source + b"# unreviewed change\n")
+        with self.assertRaises(GateFailure):
+            policy(self.root)
+        trusted.write_bytes(source)
+        evaluator.write_bytes(script + b"# unreviewed evaluator change\n")
+        with self.assertRaises(GateFailure):
+            policy(self.root)
+        evaluator.write_bytes(script)
+        other = folder / "other.yml"
+        for permission in ("contents", "pull-requests"):
+            other.write_text(f"permissions:\n  {permission}: write\n")
+            with self.assertRaises(GateFailure):
+                policy(self.root)
+
     def test_image_root_or_oversize_fails(self):
         image("10001:10001", "104857600")
         for user, size in (("", "100"), ("0:0", "100"),

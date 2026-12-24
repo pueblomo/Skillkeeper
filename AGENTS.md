@@ -14,6 +14,11 @@ Read README.md, docs/engineering/roadmap.md, docs/engineering/quality-gates.md, 
 - Preserve SQLite transactions, migrations and idempotent domain events; no long DB transactions across calls. Keep runtime lightweight and one app service.
 - Any discovered new security or correctness defect should be fixed or explicitly recorded as blocking, not silently waived.
 
+## Owner-authorized dependency auto-merge
+
+- The sole automated merge exception is an authentic, signed Dependabot dependency-only PR that passes every applicable check, the full Quality Gate and existing branch protection on the exact head. Human changes, source changes, CI policy and toolchain migrations remain subject to owner review.
+- The dedicated trusted-main Dependency Auto-Merge workflow may use a short-lived repository contents-write token to perform a SHA-guarded squash merge through GitHub. It must not execute PR code, consume PR artifacts, use a bypass identity, or access the deployed server. Changes to the merger, its permissions/fingerprint, allowlist or acceptance conditions require separate owner review; agents must not expand the exception.
+
 ## PR evidence
 
 Include issue link, acceptance criteria addressed, exact test commands/results, relevant edge cases, dependency/security changes, and resource impact. Do not claim tests ran if they did not. No self-certification for policy changes. Human owner reviews sensitive changes. Ensure the actual protected-branch status check is configured before feature agents are authorized.

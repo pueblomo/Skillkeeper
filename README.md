@@ -31,6 +31,7 @@ The learner owns their data and their learning path. A configurable Hermes Agent
 | [Architecture decisions](docs/architecture/decisions.md) | Decision records and rationale |
 | [Delivery roadmap](docs/engineering/roadmap.md) | Vertical slices, dependencies and MVP release scope |
 | [Quality gates](docs/engineering/quality-gates.md) | Engineering standards, tests, resource targets and release criteria |
+| [Dependency maintenance](docs/engineering/dependency-maintenance.md) | Scheduled dependency updates, security audits and review process |
 
 ## Proposed technology stack
 
