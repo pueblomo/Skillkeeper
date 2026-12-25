@@ -8,9 +8,9 @@ pub use identity::AuthSettings;
 
 use axum::{
     Json, Router,
-    http::{HeaderName, HeaderValue, header},
+    http::{HeaderName, HeaderValue, StatusCode, header},
     response::IntoResponse,
-    routing::get,
+    routing::{any, get},
 };
 use serde::Serialize;
 use std::{
@@ -72,6 +72,11 @@ pub fn app(static_dir: &Path, auth: AuthSettings) -> io::Result<Router> {
         .route_service("/", ServeFile::new(index))
         .nest_service("/assets", ServeDir::new(static_dir.join("assets")))
         .nest("/api/v1", identity::router(auth))
+        // `nest` does not cover the bare trailing slash, so it needs its own `no-store`.
+        .route(
+            "/api/v1/",
+            any(|| async { (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")]) }),
+        )
         .layer(SetResponseHeaderLayer::if_not_present(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),

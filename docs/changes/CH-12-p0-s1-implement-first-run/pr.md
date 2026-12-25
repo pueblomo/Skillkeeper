@@ -21,10 +21,11 @@ Plan: [docs/changes/CH-12-p0-s1-implement-first-run/plan.md](plan.md)
 | 11 | `api.rs` login | unknown_user_and_wrong_password_* |
 | 12 | `repository.rs` list/delete by user_id | users_see_and_revoke_*, expired_sessions_* |
 | 13 | `AuthPanel.tsx`, `shared/api/auth.ts` | `AuthPanel.test.tsx`, `AuthPanel.focus.test.tsx`, `App.test.tsx` |
-| 14 | `api.rs` router layer | every request in `identity.rs` asserts `no-store`; unknown_api_paths_* |
+| 14 | `api.rs` router layer, `lib.rs` `/api/v1/` route | every request in `identity.rs` asserts `no-store`; unknown_api_paths_* |
 
 ## Open findings
 - Major, fixed (review 1): unknown `/api/v1` paths answered without `Cache-Control: no-store`. The API router now has its own 404 fallback.
+- Major, fixed (review 2): `/api/v1/` (trailing slash) answered without `no-store`. It now has its own 404 route.
 - Minor, fixed (review 1): no test proved that password hashing runs one at a time. Added one.
 - Minor, fixed (design review 1): keyboard focus was lost when sign-in, account creation or sign-out failed. The button now gets it back.
 - Medium, declined (automated commit security review): the global rate limit lets anyone who reaches the port block sign-in for up to a minute. Spec requirement 10 asks for a per-process limit, and behind Docker or a proxy all clients share one IP. Noted in README and ADR-014.
