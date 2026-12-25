@@ -1,0 +1,106 @@
+# Gate contract for the AI Dashboard's "Certify gates".
+version = 1
+
+[[gate]]
+id = "format-rust"
+check = "format-rust"
+expected_violation = "Diff in"
+[gate.positive]
+[gate.negative]
+write = [{ path = "backend/tests/violation.rs", content = "fn  x( ){}\n" }]
+
+[[gate]]
+id = "format-frontend"
+check = "format-frontend"
+expected_violation = "Code style issues"
+[gate.positive]
+[gate.negative]
+write = [{ path = "frontend/src/violation.ts", content = "export const x  =  1\n" }]
+
+[[gate]]
+id = "policy"
+check = "policy"
+expected_violation = "Unpinned action"
+[gate.positive]
+[gate.negative]
+write = [{ path = ".github/workflows/violation.yml", content = "jobs:\n  a:\n    steps:\n      - uses: actions/checkout@v4\n" }]
+
+[[gate]]
+id = "ci-scripts"
+check = "ci-scripts"
+expected_violation = "sdlc-negative-control"
+[gate.positive]
+[gate.negative]
+write = [{ path = "scripts/ci/test_violation.py", content = "import unittest\n\n\nclass Violation(unittest.TestCase):\n    def test_violation(self):\n        self.fail('sdlc-negative-control')\n" }]
+
+[[gate]]
+id = "lint-frontend"
+check = "lint-frontend"
+expected_violation = "no-unused-vars"
+[gate.positive]
+[gate.negative]
+write = [{ path = "frontend/src/violation.ts", content = "const unused = 1;\n" }]
+
+[[gate]]
+id = "types"
+check = "types"
+expected_violation = "TS2322"
+[gate.positive]
+[gate.negative]
+write = [{ path = "frontend/src/violation.ts", content = "export const n: number = 'x';\n" }]
+
+[[gate]]
+id = "architecture"
+check = "architecture"
+expected_violation = "domain code must not use"
+[gate.positive]
+[gate.negative]
+write = [{ path = "backend/src/mastery/domain.rs", content = "use axum::Router;\n" }]
+
+[[gate]]
+id = "clippy"
+check = "clippy"
+expected_violation = "unused variable"
+[gate.positive]
+[gate.negative]
+write = [{ path = "backend/tests/violation.rs", content = "#[test]\nfn t() {\n    let unused = 1;\n}\n" }]
+
+[[gate]]
+id = "clippy-production"
+check = "clippy-production"
+expected_violation = "unwrap_used"
+[gate.positive]
+[gate.negative]
+write = [{ path = "backend/src/bin/violation.rs", content = "fn main() {\n    let _value = std::env::args().next().unwrap();\n}\n" }]
+
+[[gate]]
+id = "test-rust"
+check = "test-rust"
+expected_violation = "sdlc-negative-control"
+[gate.positive]
+[gate.negative]
+write = [{ path = "backend/tests/violation.rs", content = "#[test]\nfn violation() {\n    assert_eq!(1, 2, \"sdlc-negative-control\");\n}\n" }]
+
+[[gate]]
+id = "test-frontend"
+check = "test-frontend"
+expected_violation = "sdlc-negative-control"
+[gate.positive]
+[gate.negative]
+write = [{ path = "frontend/src/violation.test.ts", content = "import { expect, it } from 'vitest';\n\nit('violation', () => {\n  expect(1, 'sdlc-negative-control').toBe(2);\n});\n" }]
+
+[[gate]]
+id = "build-frontend"
+check = "build-frontend"
+expected_violation = "sdlc-missing-module"
+[gate.positive]
+[gate.negative]
+write = [{ path = "frontend/index.html", content = "<!doctype html>\n<script type=\"module\" src=\"/src/sdlc-missing-module.ts\"></script>\n" }]
+
+[[gate]]
+id = "build-release"
+check = "build-release"
+expected_violation = "E0308"
+[gate.positive]
+[gate.negative]
+write = [{ path = "backend/src/bin/violation.rs", content = "fn main() {\n    let _value: u8 = \"x\";\n}\n" }]
