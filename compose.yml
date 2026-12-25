@@ -8,6 +8,8 @@ services:
       - skillkeeper-data:/data
     environment:
       SKILLKEEPER_AI_ENABLED: 'false'
+      SKILLKEEPER_SETUP_TOKEN: ${SKILLKEEPER_SETUP_TOKEN:-}
+      SKILLKEEPER_COOKIE_SECURE: ${SKILLKEEPER_COOKIE_SECURE:-true}
     read_only: true
     cap_drop:
       - ALL

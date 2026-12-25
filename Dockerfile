@@ -11,6 +11,7 @@ RUN apk add --no-cache musl-dev
 WORKDIR /build/backend
 COPY backend/Cargo.toml backend/Cargo.lock ./
 COPY backend/src/ ./src/
+COPY backend/migrations/ ./migrations/
 RUN cargo build --locked --release --bin skillkeeper
 
 FROM alpine:3.25 AS runtime
@@ -24,6 +25,7 @@ COPY --from=backend-build /build/backend/target/release/skillkeeper /app/skillke
 COPY --from=frontend-build /build/frontend/dist/ /app/static/
 ENV SKILLKEEPER_BIND_ADDR=0.0.0.0:8080 \
     SKILLKEEPER_STATIC_DIR=/app/static \
+    SKILLKEEPER_DATA_DIR=/data \
     SKILLKEEPER_AI_ENABLED=false
 EXPOSE 8080
 USER 10001:10001

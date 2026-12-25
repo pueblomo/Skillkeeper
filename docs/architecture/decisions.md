@@ -17,6 +17,7 @@ Consolidated planning decisions. "Selected" reflects current design direction; n
 | ADR-011 | Selected | Rust/Axum backend and compiled React frontend |
 | ADR-012 | Selected | Flexible planning and no punitive mechanics |
 | ADR-013 | Proposed | Local attachment files and consistent backup |
+| ADR-014 | Selected | Token-protected first-run setup and server-side sessions |
 
 ## Rationale and consequences
 
@@ -33,5 +34,6 @@ Consolidated planning decisions. "Selected" reflects current design direction; n
 - **ADR-011:** Rust/Axum/Tokio/SQLx choice prioritizes resource limits; React/TypeScript build output served by backend. Go considered; Spring Boot superseded. Validate actual footprint.
 - **ADR-012:** No mandatory schedule, streak penalties, leaderboards or progress loss after pauses. Moderate optional RPG mechanics.
 - **ADR-013:** Store binary attachments outside database with metadata, safe keys, limits, consistent backup and restore, and explicit retention/deletion.
+- **ADR-014:** The operator sets a setup token; only the first account can be created, with no default credentials and no public registration. Argon2id passwords. Opaque random session tokens in an HttpOnly, SameSite=Strict, Secure cookie, stored only as SHA-256, with a 7-day absolute lifetime, server-side revocation and a per-session CSRF token. A global attempt limit means anyone who reaches the port can delay sign-in by up to a minute. No password change or reset yet.
 
-Further decisions: license; exact auth provisioning/session design; review algorithm and XP levels; concrete import/export schema; dependency and version choice at implementation; resource measurement protocol. Amend ADRs with consequences and evidence rather than silently changing the baseline.
+Further decisions: license; review algorithm and XP levels; concrete import/export schema; dependency and version choice at implementation; resource measurement protocol. Amend ADRs with consequences and evidence rather than silently changing the baseline.

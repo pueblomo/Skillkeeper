@@ -1,0 +1,38 @@
+CH-12-p0-s1-implement-first-run: First-run identity, authentication and owner authorization
+
+## Summary
+Add SQLite (SQLx, one migration) and an `identity` module: token-protected first-run setup, Argon2id passwords, server-side cookie sessions, CSRF token, rate limit and a session middleware that provides the owner. A small auth panel in the React shell covers setup, sign-in and sign-out. API, schema and limits are in `spec.md`.
+
+Plan: [docs/changes/CH-12-p0-s1-implement-first-run/plan.md](docs/changes/CH-12-p0-s1-implement-first-run/plan.md)
+
+## Requirements
+| # | Code | Test |
+| - | ---- | ---- |
+| 1 | `database.rs`, migration 0001 | `identity.rs` database_*; `process.rs` real_process_* |
+| 2 | `main.rs`, `api.rs` setup | setup_is_refused_*; `process.rs` unset_or_empty_*, short_setup_token_* |
+| 3 | `repository.rs` create_first_user | setup_creates_the_first_user_once, concurrent_setups_* |
+| 4 | `domain.rs`, body limit in `api.rs` | setup_rejects_*, setup_accepts_*, usernames_are_*, oversized_* |
+| 5 | `api.rs` | only_hashes_are_stored_*; `process.rs` environment_configures_* |
+| 6 | `api.rs` cookie, start_session | session_cookie_attributes_*, sessions_expire_* |
+| 7 | `api.rs` logout | logout_deletes_* |
+| 8 | `api.rs` authenticate | protected_routes_* |
+| 9 | `api.rs` authenticate | unsafe_requests_*, cross_origin_*, oversized_and_non_json_* |
+| 10 | `domain.rs` RateWindow, `api.rs` hashing | setup_and_login_share_*, the_window_resets_* (one-at-a-time hashing has no test) |
+| 11 | `api.rs` login | unknown_user_and_wrong_password_* |
+| 12 | `repository.rs` list/delete by user_id | users_see_and_revoke_*, expired_sessions_* |
+| 13 | `AuthPanel.tsx`, `shared/api/auth.ts` | `AuthPanel.test.tsx`, `App.test.tsx` |
+| 14 | `api.rs` router layer | every request in `identity.rs` asserts `no-store` |
+
+## Open findings
+- Medium, declined (automated commit security review): the global rate limit lets anyone who reaches the port block sign-in for up to a minute. Spec requirement 10 asks for a per-process limit, and behind Docker or a proxy all clients share one IP. Noted in README and ADR-014.
+- Not run locally: `npm run test:e2e` (Playwright's Chromium is not installed). The setup, reload, sign-out, wrong-password and sign-in flow was walked by script in headless Chrome against the release build.
+- Not run locally: Rust coverage, dependency audits, image build and smoke test (CI only).
+
+## Decisions made without the human
+- An unknown user's submitted password is hashed, instead of verifying against a stored dummy hash. Same Argon2 work.
+- Expired sessions of all users are deleted whenever a session is created.
+- "Ignoring case" for usernames is SQLite `NOCASE`, which folds ASCII only. Only one account can be created, so no duplicate can arise through the API.
+
+## Follow-ups
+- Before adding a second account, compare usernames with Unicode case folding, not SQLite `NOCASE`.
+- Add password change and reset.

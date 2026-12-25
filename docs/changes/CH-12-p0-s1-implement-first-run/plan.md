@@ -68,7 +68,7 @@ pub fn app(static_dir: &Path, auth: AuthSettings) -> io::Result<Router>;
 4. `identity/repository.rs`: conditional first-user insert (`INSERT … SELECT … WHERE NOT EXISTS (SELECT 1 FROM users)`, check rows affected); session create/find (`expires_at > now`)/list/delete, delete by `id AND user_id`; drop expired rows on login.
 5. `identity/api.rs` and `identity.rs`:
    - `tokio::task::spawn_blocking` for Argon2, holding a shared `std::sync::Mutex` **inside** the closure (`unwrap_or_else(PoisonError::into_inner)`).
-   - `argon2` 0.6: `Argon2::default().hash_password(pw)?.to_string()`, `verify_password(pw, &PasswordHash::new(&h)?)`. Unknown user verifies against a dummy hash.
+   - `argon2` 0.6: `Argon2::default().hash_password(pw)?.to_string()`, `verify_password(pw, &PasswordHash::new(&h)?)`. An unknown user's submitted password is hashed instead (same Argon2 work, no stored dummy hash).
    - `getrandom::fill` for tokens; compare setup and CSRF tokens by their SHA-256 digests.
    - `DefaultBodyLimit::max(4096)`, `no-store` on the API router.
    - Middleware: parse the cookie by exact name, find the live session, check CSRF for non-GET/HEAD, insert `Owner { user_id, session_id, … }`.
