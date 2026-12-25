@@ -3,7 +3,7 @@ CH-12-p0-s1-implement-first-run: First-run identity, authentication and owner au
 ## Summary
 Add SQLite (SQLx, one migration) and an `identity` module: token-protected first-run setup, Argon2id passwords, server-side cookie sessions, CSRF token, rate limit and a session middleware that provides the owner. A small auth panel in the React shell covers setup, sign-in and sign-out. API, schema and limits are in `spec.md`.
 
-Plan: [docs/changes/CH-12-p0-s1-implement-first-run/plan.md](docs/changes/CH-12-p0-s1-implement-first-run/plan.md)
+Plan: [docs/changes/CH-12-p0-s1-implement-first-run/plan.md](plan.md)
 
 ## Requirements
 | # | Code | Test |
