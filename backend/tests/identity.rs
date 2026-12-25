@@ -765,3 +765,13 @@ async fn expired_sessions_are_not_listed() {
     assert_eq!(list.json.as_array().map(Vec::len), Some(1));
     assert_eq!(list.json[0]["current"], true);
 }
+
+#[tokio::test]
+async fn unknown_api_paths_are_not_found_and_never_cached() {
+    let server = server().await;
+    let router = server.router();
+    // `send` asserts `Cache-Control: no-store` on every reply.
+    for uri in ["/api/v1/unknown", "/api/v1/auth/sessions/"] {
+        assert_eq!(get(&router, uri, "").await.status, StatusCode::NOT_FOUND);
+    }
+}

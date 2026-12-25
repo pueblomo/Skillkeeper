@@ -17,13 +17,15 @@ Plan: [docs/changes/CH-12-p0-s1-implement-first-run/plan.md](plan.md)
 | 7 | `api.rs` logout | logout_deletes_* |
 | 8 | `api.rs` authenticate | protected_routes_* |
 | 9 | `api.rs` authenticate | unsafe_requests_*, cross_origin_*, oversized_and_non_json_* |
-| 10 | `domain.rs` RateWindow, `api.rs` hashing | setup_and_login_share_*, the_window_resets_* (one-at-a-time hashing has no test) |
+| 10 | `domain.rs` RateWindow, `api.rs` hashing | setup_and_login_share_*, the_window_resets_*; `api.rs` hashing_runs_one_at_a_time |
 | 11 | `api.rs` login | unknown_user_and_wrong_password_* |
 | 12 | `repository.rs` list/delete by user_id | users_see_and_revoke_*, expired_sessions_* |
 | 13 | `AuthPanel.tsx`, `shared/api/auth.ts` | `AuthPanel.test.tsx`, `AuthPanel.focus.test.tsx`, `App.test.tsx` |
-| 14 | `api.rs` router layer | every request in `identity.rs` asserts `no-store` |
+| 14 | `api.rs` router layer | every request in `identity.rs` asserts `no-store`; unknown_api_paths_* |
 
 ## Open findings
+- Major, fixed (review 1): unknown `/api/v1` paths answered without `Cache-Control: no-store`. The API router now has its own 404 fallback.
+- Minor, fixed (review 1): no test proved that password hashing runs one at a time. Added one.
 - Minor, fixed (design review 1): keyboard focus was lost when sign-in, account creation or sign-out failed. The button now gets it back.
 - Medium, declined (automated commit security review): the global rate limit lets anyone who reaches the port block sign-in for up to a minute. Spec requirement 10 asks for a per-process limit, and behind Docker or a proxy all clients share one IP. Noted in README and ADR-014.
 - Not run locally: `npm run test:e2e` (Playwright's Chromium is not installed). The setup, reload, sign-out, wrong-password and sign-in flow was walked by script in headless Chrome against the release build.

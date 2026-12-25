@@ -95,6 +95,8 @@ pub fn router(auth: AuthSettings) -> Router {
         .route("/auth/setup", get(setup_status).post(setup))
         .route("/auth/login", post(login))
         .merge(protected)
+        // Own fallback, so unknown paths pass through the `no-store` layer too.
+        .fallback(|| async { StatusCode::NOT_FOUND })
         .with_state(state)
         .layer(DefaultBodyLimit::max(4096))
         .layer(SetResponseHeaderLayer::overriding(
@@ -375,5 +377,30 @@ async fn revoke(
         Ok(StatusCode::NO_CONTENT)
     } else {
         Err(ApiError(StatusCode::NOT_FOUND, "not_found"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::hashing;
+    use std::{
+        sync::atomic::{AtomicUsize, Ordering},
+        thread,
+        time::Duration,
+    };
+
+    #[tokio::test]
+    async fn hashing_runs_one_at_a_time() {
+        static RUNNING: AtomicUsize = AtomicUsize::new(0);
+        fn work() -> usize {
+            let running = RUNNING.fetch_add(1, Ordering::SeqCst) + 1;
+            thread::sleep(Duration::from_millis(20));
+            RUNNING.fetch_sub(1, Ordering::SeqCst);
+            running
+        }
+        let (a, b, c, d) = tokio::join!(hashing(work), hashing(work), hashing(work), hashing(work));
+        for running in [a, b, c, d] {
+            assert_eq!(running.ok(), Some(1));
+        }
     }
 }
