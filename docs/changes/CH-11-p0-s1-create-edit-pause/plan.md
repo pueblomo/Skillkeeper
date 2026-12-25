@@ -1,7 +1,7 @@
 ---
 id: CH-11-p0-s1-create-edit-pause
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Skills and competencies — plan
@@ -97,6 +97,6 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 ```
 
 ## Open questions
-- [ ] "Priority" is not defined in the docs. Which values, and on what? Default: LOW / NORMAL / HIGH on skills only.
-- [ ] May the lists stay unpaginated for now, although the architecture asks for pagination? Default: yes, return everything; add paging when lists grow large.
-- [ ] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change.
+- [x] "Priority" is not defined in the docs. Which values, and on what? Default: LOW / NORMAL / HIGH on skills only. → LOW / NORMAL / HIGH on skills only (default)
+- [x] May the lists stay unpaginated for now, although the architecture asks for pagination? Default: yes, return everything; add paging when lists grow large. → yes, return everything; add paging when lists grow large (default)
+- [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
