@@ -32,6 +32,11 @@ Plan: [docs/changes/CH-12-p0-s1-implement-first-run/plan.md](plan.md)
 - Not run locally: `npm run test:e2e` (Playwright's Chromium is not installed). The setup, reload, sign-out, wrong-password and sign-in flow was walked by script in headless Chrome against the release build.
 - Not run locally: Rust coverage, dependency audits, image build and smoke test (CI only).
 - CI failure, fixed, **needs owner approval**: Gitleaks flagged the made-up test token `exactly-16-chars` (`backend/tests/process.rs:205`, commit 609f0b3). History cannot be rewritten, so `.gitleaks.toml` allows that one value in that one file for `generic-api-key`. Gitleaks 8.24.3 finds no leaks with it, and still flags another value in that file and the same value elsewhere.
+- CI failure, **open, blocks the merge, needs owner approval**: CodeQL (rust) on PR 46 has 10 blocking findings, all on lines of the locked tests (commit 609f0b3). No production line is reported. The builder may not edit those tests, and the gate and scan scope stay unchanged.
+  - `rust/hard-coded-cryptographic-value` (9.8): `backend/tests/identity.rs` 21, 291, 363, 637, 664.
+  - `rust/cleartext-logging` (7.5): `backend/tests/identity.rs` 130, 133.
+  - `rust/log-injection` (error): `backend/tests/process.rs` 196, 218, 233.
+  - To approve, comment: `amend tests: fix the 10 CodeQL findings in identity.rs and process.rs without weakening any assertion: generate test passwords at run time, and leave URI and response text out of assert messages`.
 
 ## Decisions made without the human
 - An unknown user's submitted password is hashed, instead of verifying against a stored dummy hash. Same Argon2 work.
