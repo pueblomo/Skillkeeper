@@ -1,0 +1,13 @@
+[extend]
+useDefault = true
+
+# Needs owner approval (AGENTS.md). A made-up test token in commit 609f0b3, not a secret.
+# Matched by value and path, not commit SHA, so it still holds after a squash merge.
+# Rule-level on purpose: gitleaks 8.24.3 reads AND as OR in the global [allowlist].
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''^backend/tests/process\.rs$''']
+regexes = ['''^exactly-16-chars$''']

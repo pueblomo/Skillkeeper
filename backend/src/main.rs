@@ -1,23 +1,54 @@
-use skillkeeper::{Config, app};
+use skillkeeper::{AuthSettings, Config, DEFAULT_DATA_DIR, app, identity, open_database};
 use std::{env, error::Error, future::Future, io, path::PathBuf};
 use tokio::net::TcpListener;
 
+/// Errors name the variable only: its value may be a secret.
+fn variable(name: &str) -> Result<Option<String>, String> {
+    match env::var(name) {
+        Ok(value) => Ok(Some(value)),
+        Err(env::VarError::NotPresent) => Ok(None),
+        Err(env::VarError::NotUnicode(_)) => Err(format!("{name} is not valid UTF-8")),
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let bind = match env::var("SKILLKEEPER_BIND_ADDR") {
-        Ok(value) => Some(value),
-        Err(env::VarError::NotPresent) => None,
-        Err(error) => return Err(error.into()),
-    };
+    let bind = variable("SKILLKEEPER_BIND_ADDR")?;
     let static_dir = env::var_os("SKILLKEEPER_STATIC_DIR").map(PathBuf::from);
     let config = Config::new(bind.as_deref(), static_dir)?;
-    let router = app(&config.static_dir)?;
+    let setup_token = variable("SKILLKEEPER_SETUP_TOKEN")?.filter(|token| !token.is_empty());
+    if setup_token
+        .as_ref()
+        .is_some_and(|token| token.chars().count() < 16)
+    {
+        return Err("SKILLKEEPER_SETUP_TOKEN must have at least 16 characters".into());
+    }
+    let secure_cookies = match variable("SKILLKEEPER_COOKIE_SECURE")?.as_deref() {
+        None | Some("true") => true,
+        Some("false") => false,
+        Some(_) => return Err("SKILLKEEPER_COOKIE_SECURE must be `true` or `false`".into()),
+    };
+    let data_dir = env::var_os("SKILLKEEPER_DATA_DIR")
+        .map_or_else(|| PathBuf::from(DEFAULT_DATA_DIR), PathBuf::from);
+    let pool = open_database(&data_dir)
+        .await
+        .map_err(|error| -> Box<dyn Error> { error })?;
+    if setup_token.is_none() && identity::setup_required(&pool).await? {
+        eprintln!("Setup is disabled: set SKILLKEEPER_SETUP_TOKEN to create the first account");
+    }
+    let auth = AuthSettings {
+        pool: pool.clone(),
+        setup_token,
+        secure_cookies,
+    };
+    let router = app(&config.static_dir, auth)?;
     let listener = TcpListener::bind(config.bind).await?;
     let shutdown = shutdown_signal()?;
     eprintln!("Skillkeeper listening on {}", listener.local_addr()?);
     axum::serve(listener, router)
         .with_graceful_shutdown(shutdown)
         .await?;
+    pool.close().await;
     Ok(())
 }
 

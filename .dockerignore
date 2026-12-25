@@ -12,3 +12,5 @@
 **/.env.*
 docs
 scripts
+data
+backend/data

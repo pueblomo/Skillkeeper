@@ -1,0 +1,675 @@
+{
+  "avoided_rounds": 0,
+  "dropped_findings": 0,
+  "escaped": 2,
+  "failed_checks": [
+    "policy"
+  ],
+  "human_comments": 7,
+  "id": "CH-12-p0-s1-implement-first-run",
+  "outcome": null,
+  "proof_recovery": [],
+  "providers": [
+    "claude"
+  ],
+  "questions": 3,
+  "rejection_reasons": [
+    "defect",
+    "defect"
+  ],
+  "rejections": 2,
+  "runs": [
+    {
+      "cycle": 0,
+      "ms": 1000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 1,
+      "status": "failed",
+      "tokens": {
+        "planner": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 0,
+          "output": 0,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 165000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "planner": {
+          "cache_read": 995417,
+          "cache_write": 100273,
+          "input": 24,
+          "output": 21787,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 260000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 569925,
+          "cache_write": 85025,
+          "input": 16,
+          "output": 30838,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 4000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 47000,
+      "provider": "claude",
+      "result": "READY",
+      "role": "designer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer": {
+          "cache_read": 236718,
+          "cache_write": 50713,
+          "input": 10,
+          "output": 5945,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 253000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 1321136,
+          "cache_write": 118987,
+          "input": 26,
+          "output": 30748,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 4000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 16000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 171743,
+          "cache_write": 31297,
+          "input": 8,
+          "output": 1188,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 93000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 95000,
+      "provider": "claude",
+      "result": "[0,0,1,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 789686,
+          "cache_write": 68548,
+          "input": 26,
+          "output": 10674,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 39000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 299728,
+          "cache_write": 40775,
+          "input": 12,
+          "output": 3954,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 39000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 4,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 67000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 453216,
+          "cache_write": 53813,
+          "input": 16,
+          "output": 5175,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 167000,
+      "provider": "claude",
+      "result": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 560704,
+          "cache_write": 99017,
+          "input": 14,
+          "output": 9380,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 109000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 4,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 374066,
+          "cache_write": 45190,
+          "input": 14,
+          "output": 4040,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 49000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 5,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 25000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 342454,
+          "cache_write": 39203,
+          "input": 14,
+          "output": 2471,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 79000,
+      "provider": "claude",
+      "result": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 484807,
+          "cache_write": 78555,
+          "input": 14,
+          "output": 5238,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 55000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 5,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 284639,
+          "cache_write": 34879,
+          "input": 12,
+          "output": 2145,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 102000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 6,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 16000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 4,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 171880,
+          "cache_write": 39028,
+          "input": 8,
+          "output": 1213,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 82000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 357323,
+          "cache_write": 41329,
+          "input": 14,
+          "output": 3628,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 125000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 691089,
+          "cache_write": 49577,
+          "input": 24,
+          "output": 7618,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 39000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 1,
+      "ms": 50000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 516395,
+          "cache_write": 49833,
+          "input": 18,
+          "output": 5033,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 89000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 632512,
+          "cache_write": 103595,
+          "input": 16,
+          "output": 7624,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 1181000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 646566,
+          "cache_write": 53633,
+          "input": 22,
+          "output": 5287,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 39000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 95000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 799430,
+          "cache_write": 59827,
+          "input": 28,
+          "output": 8509,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 73000,
+      "provider": "claude",
+      "result": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 468789,
+          "cache_write": 105084,
+          "input": 14,
+          "output": 9501,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 19000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 171947,
+          "cache_write": 33367,
+          "input": 8,
+          "output": 1788,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 39000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 26000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 291108,
+          "cache_write": 40213,
+          "input": 12,
+          "output": 2326,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 28000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 170607,
+          "cache_write": 38225,
+          "input": 8,
+          "output": 2508,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 66000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 247386,
+          "cache_write": 56131,
+          "input": 10,
+          "output": 5351,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 18000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 60000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 4,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 20000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 303074,
+          "cache_write": 46401,
+          "input": 12,
+          "output": 1739,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 69000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "role": "reviewer",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 383626,
+          "cache_write": 49175,
+          "input": 14,
+          "output": 3657,
+          "runs": 1
+        }
+      }
+    }
+  ],
+  "tester_rounds": 2,
+  "verify_fails": 1,
+  "version": 3
+}

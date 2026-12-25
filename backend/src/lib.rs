@@ -1,10 +1,16 @@
-//! Minimal HTTP entry point for Skillkeeper. Learning and identity modules are added separately.
+//! HTTP entry point for Skillkeeper. Learning modules are added separately.
+
+mod database;
+pub mod identity;
+
+pub use database::open_database;
+pub use identity::AuthSettings;
 
 use axum::{
     Json, Router,
-    http::{HeaderName, HeaderValue, header},
+    http::{HeaderName, HeaderValue, StatusCode, header},
     response::IntoResponse,
-    routing::get,
+    routing::{any, get},
 };
 use serde::Serialize;
 use std::{
@@ -19,6 +25,7 @@ use tower_http::{
 
 pub const DEFAULT_BIND: &str = "127.0.0.1:8080";
 pub const DEFAULT_STATIC_DIR: &str = "../frontend/dist";
+pub const DEFAULT_DATA_DIR: &str = "../data";
 
 /// The bind address is loopback-only unless explicitly configured otherwise.
 #[derive(Debug, PartialEq, Eq)]
@@ -50,7 +57,7 @@ async fn health() -> impl IntoResponse {
 
 /// Build the HTTP service. Only the compiled index and assets are served, not the data volume.
 /// Missing frontend builds are a startup error instead of a misleading healthy deployment.
-pub fn app(static_dir: &Path) -> io::Result<Router> {
+pub fn app(static_dir: &Path, auth: AuthSettings) -> io::Result<Router> {
     let index = static_dir.join("index.html");
     let metadata = index.metadata()?;
     if !metadata.is_file() || metadata.len() == 0 {
@@ -64,6 +71,12 @@ pub fn app(static_dir: &Path) -> io::Result<Router> {
         .route("/health", get(health))
         .route_service("/", ServeFile::new(index))
         .nest_service("/assets", ServeDir::new(static_dir.join("assets")))
+        .nest("/api/v1", identity::router(auth))
+        // `nest` does not cover the bare trailing slash, so it needs its own `no-store`.
+        .route(
+            "/api/v1/",
+            any(|| async { (StatusCode::NOT_FOUND, [(header::CACHE_CONTROL, "no-store")]) }),
+        )
         .layer(SetResponseHeaderLayer::if_not_present(
             header::X_CONTENT_TYPE_OPTIONS,
             HeaderValue::from_static("nosniff"),

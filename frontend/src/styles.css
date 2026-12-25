@@ -44,6 +44,8 @@ a {
 }
 button:focus-visible,
 a:focus-visible,
+input:focus-visible,
+h2:focus-visible,
 main:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
@@ -148,4 +150,36 @@ button:disabled {
   background: var(--border);
   color: var(--text);
   cursor: wait;
+}
+.auth-card {
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.field {
+  margin-bottom: 1rem;
+}
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+input {
+  font: inherit;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+  background: var(--background);
+  color: var(--text);
+}
+.field-hint {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.form-error {
+  margin: 0 0 1rem;
+  color: var(--status-error);
+  font-weight: 650;
 }

@@ -6,7 +6,7 @@ Skillkeeper combines personal learning management, competency graphs, knowledge 
 
 The learner owns their data and their learning path. A configurable Hermes Agent can propose improvements, but the core learning loop works without AI.
 
-**Status:** Initial application bootstrap (S1). The Rust server, compiled React shell, health endpoint and container definition are available. Authentication and learning features are not implemented yet; use this build for development only.
+**Status:** Early application (S1). The Rust server, compiled React shell, health endpoint, container definition and first-run sign-in are available. Learning features are not implemented yet; use this build for development only.
 
 ## Product principles
 
@@ -37,19 +37,27 @@ The learner owns their data and their learning path. A configurable Hermes Agent
 
 Rust, Axum, Tokio, SQLx, SQLite, React, TypeScript, Vite, Tailwind CSS, React Flow and Hermes Agent. The production frontend consists of static assets served by the Rust application.
 
-The runtime is one Rust process serving compiled frontend assets. SQLite and Hermes support are planned in later issues; neither is needed for this bootstrap.
+The runtime is one Rust process serving compiled frontend assets. SQLite is embedded and holds accounts and sessions. Hermes support is planned in a later issue.
 
 ## Run the bootstrap
 
-Prerequisites: Docker Engine/Desktop with Compose v2. From the repository root:
+Prerequisites: Docker Engine/Desktop with Compose v2. From the repository root, choose a setup token of at least 16 characters:
 
 ```sh
+export SKILLKEEPER_SETUP_TOKEN="$(openssl rand -hex 16)"
+echo "$SKILLKEEPER_SETUP_TOKEN"
 docker compose up --build -d
 curl --fail http://127.0.0.1:8080/health
 docker compose ps
 ```
 
-Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness because those modules are not implemented yet. The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and has a named volume at `/data` reserved for future persistent state. `docker compose down` stops the service without deleting the data volume. Keep the port local/private: this bootstrap has no authentication and must not be exposed publicly or used to store personal data. No Hermes connection is made.
+Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness. The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and keeps the SQLite database on a named volume at `/data`. `docker compose down` stops the service without deleting the data volume. Keep the port local/private and do not expose it publicly. No Hermes connection is made.
+
+### First-run setup
+
+Open the app, enter the setup token and choose a username (3–64 characters) and password (12–128 characters). This creates the only account; setup is then closed, and you can remove the token. Without a token setup is disabled. There is no default password, no password reset and no second account yet.
+
+The session cookie is `Secure` by default and lasts 7 days. Browsers drop it over plain HTTP on a LAN address (Safari also on `http://localhost`): use HTTPS, or set `SKILLKEEPER_COOKIE_SECURE=false` and accept that the session travels unencrypted. Setup and sign-in share a limit of 10 attempts per minute for the whole server.
 
 ## Local development
 
@@ -63,7 +71,7 @@ cd ../backend
 cargo run --locked
 ```
 
-The Rust server reads `SKILLKEEPER_BIND_ADDR` (default `127.0.0.1:8080`) and `SKILLKEEPER_STATIC_DIR` (default `../frontend/dist`, relative to the process working directory). It fails to start if the compiled index is missing or empty. `SKILLKEEPER_AI_ENABLED=false` is reserved for later optional integration; there is no AI execution in this build. For frontend hot reload, start `npm run dev` in `frontend/` while the Rust server is running; Vite proxies `/health` to port 8080.
+The Rust server reads `SKILLKEEPER_BIND_ADDR` (default `127.0.0.1:8080`) and `SKILLKEEPER_STATIC_DIR` (default `../frontend/dist`, relative to the process working directory). It fails to start if the compiled index is missing or empty. `SKILLKEEPER_DATA_DIR` (default `../data`) holds `skillkeeper.db`. `SKILLKEEPER_SETUP_TOKEN` enables first-run setup (unset or empty: disabled; shorter than 16 characters: startup fails). `SKILLKEEPER_COOKIE_SECURE` is `true` (default) or `false`. `SKILLKEEPER_AI_ENABLED=false` is reserved for later optional integration; there is no AI execution in this build. For frontend hot reload, start `npm run dev` in `frontend/` while the Rust server is running; Vite proxies `/health` and `/api` to port 8080.
 
 Run the local checks from each directory:
 
