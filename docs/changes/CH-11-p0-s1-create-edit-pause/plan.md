@@ -100,3 +100,5 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 - [x] "Priority" is not defined in the docs. Which values, and on what? Default: LOW / NORMAL / HIGH on skills only. → LOW / NORMAL / HIGH on skills only (default)
 - [x] May the lists stay unpaginated for now, although the architecture asks for pagination? Default: yes, return everything; add paging when lists grow large. → yes, return everything; add paging when lists grow large (default)
 - [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
+
+Human answer (round 1): proceed with the planned schema and authentication integration. Preserve owner scoping, session and CSRF protections, existing authentication tests and all quality gates. The final sensitive changes require owner review.
