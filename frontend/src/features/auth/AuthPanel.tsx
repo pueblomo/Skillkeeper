@@ -75,6 +75,8 @@ export function AuthPanel() {
   const heading = useRef<HTMLHeadingElement>(null);
   // Focus follows view changes the user caused, never the first load.
   const moveFocus = useRef(false);
+  // Disabling a focused button drops focus; this is the one to give it back to.
+  const pressed = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,12 +100,23 @@ export function AuthPanel() {
     }
   }, [view]);
 
+  useEffect(() => {
+    const button = pressed.current;
+    if (pending || !button) return;
+    pressed.current = null;
+    // Skipped if the view replaced the button or the user moved focus.
+    if (button.isConnected && document.activeElement === document.body)
+      button.focus();
+  }, [pending]);
+
   function show(next: View) {
     moveFocus.current = true;
     setView(next);
   }
 
   async function run(action: () => Promise<void>) {
+    const focused = document.activeElement;
+    pressed.current = focused instanceof HTMLButtonElement ? focused : null;
     setPending(true);
     setError(null);
     try {
