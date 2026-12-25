@@ -5,7 +5,7 @@
   "failed_checks": [
     "policy"
   ],
-  "human_comments": 6,
+  "human_comments": 7,
   "id": "CH-12-p0-s1-implement-first-run",
   "outcome": null,
   "proof_recovery": [],
@@ -588,9 +588,88 @@
           "runs": 1
         }
       }
+    },
+    {
+      "cycle": 2,
+      "ms": 66000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 247386,
+          "cache_write": 56131,
+          "input": 10,
+          "output": 5351,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 18000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 60000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 4,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 20000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 303074,
+          "cache_write": 46401,
+          "input": 12,
+          "output": 1739,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 69000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "role": "reviewer",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 383626,
+          "cache_write": 49175,
+          "input": 14,
+          "output": 3657,
+          "runs": 1
+        }
+      }
     }
   ],
-  "tester_rounds": 1,
+  "tester_rounds": 2,
   "verify_fails": 1,
   "version": 3
 }
