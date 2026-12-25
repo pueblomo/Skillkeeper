@@ -4,10 +4,23 @@ import { App } from './App';
 
 const validHealth = () => Response.json({ status: 'ok' });
 
+// Health answers come from `health`; the auth panel gets a signed-out server.
+function stubFetch(health: typeof fetch) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
+      if (input === '/health') return health(input, init);
+      if (input === '/api/v1/auth/setup')
+        return Response.json({ required: false });
+      return Response.json({ error: 'unauthenticated' }, { status: 401 });
+    }),
+  );
+}
+
 describe('Application status', () => {
   it('displays the actual health response and provides a refresh action', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(validHealth());
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     render(<App />);
     expect(
       screen.getByRole('heading', { name: 'Welcome to Skillkeeper' }),
@@ -31,6 +44,16 @@ describe('Application status', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  // Requirement 13
+  it('renders the sign-in panel below the status card', async () => {
+    stubFetch(vi.fn<typeof fetch>().mockResolvedValue(validHealth()));
+    render(<App />);
+    expect(
+      await screen.findByRole('button', { name: 'Sign in' }),
+    ).toBeVisible();
+    expect(screen.queryByText(/accounts are not available/)).toBeNull();
+  });
+
   it.each([
     ['HTTP error', () => new Response(null, { status: 503 })],
     ['unexpected status', () => Response.json({ status: 'offline' })],
@@ -45,7 +68,7 @@ describe('Application status', () => {
         .fn<typeof fetch>()
         .mockResolvedValueOnce(response())
         .mockResolvedValueOnce(validHealth());
-      vi.stubGlobal('fetch', fetchMock);
+      stubFetch(fetchMock);
       render(<App />);
       await screen.findByText('Application is unavailable');
       expect(
@@ -57,8 +80,7 @@ describe('Application status', () => {
   );
 
   it('recovers from a network error', async () => {
-    vi.stubGlobal(
-      'fetch',
+    stubFetch(
       vi
         .fn<typeof fetch>()
         .mockRejectedValueOnce(new Error('offline'))
@@ -79,7 +101,7 @@ describe('Application status', () => {
           );
         }),
     );
-    vi.stubGlobal('fetch', fetchMock);
+    stubFetch(fetchMock);
     const { unmount } = render(<App />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     const signal = fetchMock.mock.calls[0]?.[1]?.signal;

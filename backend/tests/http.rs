@@ -4,18 +4,28 @@ use axum::{
     http::{Method, Request, StatusCode, header},
     response::Response,
 };
-use skillkeeper::{Config, app};
-use std::{fs, path::PathBuf};
+use skillkeeper::{AuthSettings, Config, app, open_database};
+use std::{fs, io, path::Path, path::PathBuf};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
-fn fixture() -> (TempDir, Router) {
+async fn build(static_dir: &Path, data: &TempDir) -> io::Result<Router> {
+    let auth = AuthSettings {
+        pool: open_database(data.path()).await.expect("database"),
+        setup_token: None,
+        secure_cookies: true,
+    };
+    app(static_dir, auth)
+}
+
+async fn fixture() -> (TempDir, Router) {
     let dir = tempfile::tempdir().expect("temporary static directory");
     fs::create_dir(dir.path().join("assets")).expect("asset directory");
     fs::write(dir.path().join("index.html"), "<h1>Skillkeeper</h1>").expect("index");
     fs::write(dir.path().join("assets/app.js"), "export const app = true;").expect("asset");
     fs::write(dir.path().join("private.txt"), "private").expect("private file");
-    let router = app(dir.path()).expect("valid app");
+    let data = tempfile::tempdir_in(dir.path()).expect("data directory");
+    let router = build(dir.path(), &data).await.expect("valid app");
     (dir, router)
 }
 
@@ -44,20 +54,21 @@ fn configuration_defaults_and_validation() {
     assert!(Config::new(Some("invalid"), None).is_err());
 }
 
-#[test]
-fn missing_or_empty_index_is_a_startup_error() {
+#[tokio::test]
+async fn missing_or_empty_index_is_a_startup_error() {
     let dir = tempfile::tempdir().expect("temporary directory");
-    assert!(app(dir.path()).is_err());
+    let data = tempfile::tempdir().expect("data directory");
+    assert!(build(dir.path(), &data).await.is_err());
     fs::write(dir.path().join("index.html"), "").expect("empty index");
-    assert!(app(dir.path()).is_err());
+    assert!(build(dir.path(), &data).await.is_err());
     fs::remove_file(dir.path().join("index.html")).expect("remove index");
     fs::create_dir(dir.path().join("index.html")).expect("directory in place of index");
-    assert!(app(dir.path()).is_err());
+    assert!(build(dir.path(), &data).await.is_err());
 }
 
 #[tokio::test]
 async fn health_returns_non_cacheable_json() {
-    let (_dir, router) = fixture();
+    let (_dir, router) = fixture().await;
     let response = request(router, Method::GET, "/health").await;
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
@@ -72,7 +83,7 @@ async fn health_returns_non_cacheable_json() {
 
 #[tokio::test]
 async fn serves_index_and_compiled_assets_with_security_headers() {
-    let (_dir, router) = fixture();
+    let (_dir, router) = fixture().await;
     let index = request(router.clone(), Method::GET, "/").await;
     assert_eq!(index.status(), StatusCode::OK);
     assert!(
@@ -99,7 +110,7 @@ async fn serves_index_and_compiled_assets_with_security_headers() {
 
 #[tokio::test]
 async fn unknown_paths_and_private_files_are_not_served() {
-    let (_dir, router) = fixture();
+    let (_dir, router) = fixture().await;
     for path in [
         "/api/v1/unknown",
         "/private.txt",

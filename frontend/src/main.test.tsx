@@ -7,7 +7,12 @@ it('mounts the actual entry point into the HTML root', async () => {
     'fetch',
     vi
       .fn<typeof fetch>()
-      .mockImplementation(async () => Response.json({ status: 'ok' })),
+      .mockImplementation(async (input) =>
+        Response.json(
+          input === '/health' ? { status: 'ok' } : { required: true },
+          { status: input === '/api/v1/auth/session' ? 401 : 200 },
+        ),
+      ),
   );
   await act(async () => {
     await import('./main');
