@@ -1,11 +1,11 @@
 {
   "avoided_rounds": 0,
   "dropped_findings": 0,
-  "escaped": null,
+  "escaped": 1,
   "failed_checks": [
     "policy"
   ],
-  "human_comments": 3,
+  "human_comments": 4,
   "id": "CH-12-p0-s1-implement-first-run",
   "outcome": null,
   "proof_recovery": [],
@@ -13,8 +13,10 @@
     "claude"
   ],
   "questions": 3,
-  "rejection_reasons": null,
-  "rejections": 0,
+  "rejection_reasons": [
+    "defect"
+  ],
+  "rejections": 1,
   "runs": [
     {
       "cycle": 0,
@@ -375,6 +377,75 @@
           "cache_write": 41329,
           "input": 14,
           "output": 3628,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 125000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 691089,
+          "cache_write": 49577,
+          "input": 24,
+          "output": 7618,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 39000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 1,
+      "ms": 50000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 516395,
+          "cache_write": 49833,
+          "input": 18,
+          "output": 5033,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 89000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 632512,
+          "cache_write": 103595,
+          "input": 16,
+          "output": 7624,
           "runs": 1
         }
       }
