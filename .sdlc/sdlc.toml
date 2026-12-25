@@ -1,0 +1,181 @@
+# AI SDLC config, read by the AI Dashboard from the main checkout. Agents must not change it.
+id_prefix      = "CH"
+base           = "main"
+forge          = "github"
+changes_dir    = "docs/changes"
+audit_dir      = "docs/sdlc-audit"
+setup          = ["cd frontend && npm ci --ignore-scripts"]
+setup_network  = true
+max_diff_lines = 800
+
+# The CI commands (.github/workflows/quality-gates.yml), cheapest first. Offline: no `+toolchain`
+# (no rustup here) and no audits; coverage for Rust, e2e, image, CodeQL, audits and Gitleaks are CI only.
+[[check]]
+name = "format-rust"
+run  = "cd backend && cargo fmt --all -- --check"
+
+[[check]]
+name = "format-frontend"
+run  = "cd frontend && ./node_modules/.bin/prettier --check ."
+
+[[check]]
+name = "policy"
+run  = "python3 -B scripts/ci/gates.py policy"
+
+[[check]]
+name = "ci-scripts"
+run  = "python3 -B -m unittest discover -s scripts/ci -p 'test_*.py'"
+
+[[check]]
+name = "lint-frontend"
+run  = "cd frontend && ./node_modules/.bin/eslint . --max-warnings 0"
+
+[[check]]
+name = "types"
+run  = "cd frontend && ./node_modules/.bin/tsc -b --pretty false"
+
+[[check]]
+name = "architecture"
+run  = "(cd backend && cargo test --locked --offline --test architecture) && (cd frontend && ./node_modules/.bin/vitest run test/architecture.test.ts)"
+
+[[check]]
+name = "clippy"
+run  = "cd backend && cargo clippy --locked --offline --workspace --all-targets --all-features -- -D warnings"
+
+[[check]]
+name = "clippy-production"
+run  = "cd backend && cargo clippy --locked --offline --workspace --lib --bins --all-features -- -D warnings -F unsafe_code -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::todo -D clippy::unimplemented"
+
+[[check]]
+name = "test-rust"
+run  = "cd backend && cargo test --locked --offline --workspace --all-features"
+
+[[check]]
+name = "test-frontend"
+run  = "cd frontend && rm -rf coverage && ./node_modules/.bin/vitest run --passWithNoTests=false --coverage.enabled --coverage.include='src/**/*.{ts,tsx}' --coverage.reporter=text --coverage.reporter=json-summary && python3 -B ../scripts/ci/gates.py coverage coverage/coverage-summary.json"
+
+[[check]]
+name = "build-frontend"
+run  = "cd frontend && ./node_modules/.bin/vite build && test -s dist/index.html"
+
+[[check]]
+name = "build-release"
+run  = "cd backend && cargo build --locked --offline --workspace --release --all-features"
+timeout_s = 1200
+
+[[risk]]
+glob = ".github/*"
+why  = "CI and policy config"
+
+[[risk]]
+glob = ".github/workflows/*"
+why  = "CI and policy config"
+
+[[risk]]
+glob = ".github/ci/*"
+why  = "CI and policy config"
+
+[[risk]]
+glob = "scripts/ci/*"
+why  = "CI and policy config"
+
+[[risk]]
+glob = "AGENTS.md"
+why  = "CI and policy config"
+
+[[risk]]
+glob = "docs/engineering/quality-gates.md"
+why  = "CI and policy config"
+
+[[risk]]
+glob = "Cargo.toml"
+why  = "a dependency or toolchain change"
+
+[[risk]]
+glob = "Cargo.lock"
+why  = "a dependency or toolchain change"
+
+[[risk]]
+glob = "package.json"
+why  = "a dependency or toolchain change"
+
+[[risk]]
+glob = "package-lock.json"
+why  = "a dependency or toolchain change"
+
+[[risk]]
+glob = "rust-toolchain.toml"
+why  = "a dependency or toolchain change"
+
+[[risk]]
+glob = "Dockerfile"
+why  = "deployment"
+
+[[risk]]
+glob = "compose.yml"
+why  = "deployment"
+
+[[risk]]
+glob = "*auth*"
+why  = "authentication"
+
+[[risk]]
+glob = "*identity*"
+why  = "authentication"
+
+[[risk]]
+glob = "backend/src/identity/*"
+why  = "authentication"
+
+[[risk]]
+glob = "backend/migrations/*"
+why  = "a schema change"
+
+[[risk]]
+glob = "eslint.config.mjs"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = "tsconfig.json"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = "vite.config.ts"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = "playwright.config.ts"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = ".prettierrc.json"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = ".prettierignore"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = "clippy.toml"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = "backend/tests/architecture.rs"
+why  = "lint, type or test config that can weaken a gate"
+
+[[risk]]
+glob = "frontend/test/architecture.test.ts"
+why  = "lint, type or test config that can weaken a gate"
+
+[[protect]]
+glob = ".github/workflows/dependency-auto-merge.yml"
+why  = "the owner-authorized auto-merger, pinned by hash in gates.py. Only the owner changes it."
+
+[[protect]]
+glob = "scripts/ci/dependency_auto_merge.py"
+why  = "the owner-authorized auto-merger, pinned by hash in gates.py. Only the owner changes it."
+
+[[protect]]
+glob = "backend/migrations/*"
+committed_only = true
+why  = "an applied migration. Add a new one instead."
