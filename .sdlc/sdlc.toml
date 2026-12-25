@@ -4,7 +4,8 @@ base           = "main"
 forge          = "github"
 changes_dir    = "docs/changes"
 audit_dir      = "docs/sdlc-audit"
-setup          = ["cd frontend && npm ci --ignore-scripts"]
+# The crate fetch keeps checks offline: they read this worktree's own cargo home (ignored, under target/).
+setup          = ["cd frontend && npm ci --ignore-scripts", 'cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo fetch --locked']
 setup_network  = true
 max_diff_lines = 800
 
@@ -36,19 +37,19 @@ run  = "cd frontend && ./node_modules/.bin/tsc -b --pretty false"
 
 [[check]]
 name = "architecture"
-run  = "(cd backend && cargo test --locked --offline --test architecture) && (cd frontend && ./node_modules/.bin/vitest run test/architecture.test.ts)"
+run  = '''(cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo test --locked --offline --test architecture) && (cd frontend && ./node_modules/.bin/vitest run test/architecture.test.ts)'''
 
 [[check]]
 name = "clippy"
-run  = "cd backend && cargo clippy --locked --offline --workspace --all-targets --all-features -- -D warnings"
+run  = '''cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo clippy --locked --offline --workspace --all-targets --all-features -- -D warnings'''
 
 [[check]]
 name = "clippy-production"
-run  = "cd backend && cargo clippy --locked --offline --workspace --lib --bins --all-features -- -D warnings -F unsafe_code -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::todo -D clippy::unimplemented"
+run  = '''cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo clippy --locked --offline --workspace --lib --bins --all-features -- -D warnings -F unsafe_code -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::todo -D clippy::unimplemented'''
 
 [[check]]
 name = "test-rust"
-run  = "cd backend && cargo test --locked --offline --workspace --all-features"
+run  = '''cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo test --locked --offline --workspace --all-features'''
 
 [[check]]
 name = "test-frontend"
@@ -60,7 +61,7 @@ run  = "cd frontend && ./node_modules/.bin/vite build && test -s dist/index.html
 
 [[check]]
 name = "build-release"
-run  = "cd backend && cargo build --locked --offline --workspace --release --all-features"
+run  = '''cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo build --locked --offline --workspace --release --all-features'''
 timeout_s = 1200
 
 [[risk]]
