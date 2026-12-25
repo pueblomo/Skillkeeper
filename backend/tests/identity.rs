@@ -12,18 +12,28 @@ use skillkeeper::{AuthSettings, app, open_database};
 use sqlx::SqlitePool;
 use std::{
     fs,
+    sync::LazyLock,
     time::{Duration, Instant},
 };
 use tempfile::TempDir;
 use tower::ServiceExt;
 
 const TOKEN: &str = "setup-token-for-tests-only";
-const PASSWORD: &str = "correct horse battery";
 const SETUP: &str = "/api/v1/auth/setup";
 const LOGIN: &str = "/api/v1/auth/login";
 const SESSION: &str = "/api/v1/auth/session";
 const SESSIONS: &str = "/api/v1/auth/sessions";
 const LOGOUT: &str = "/api/v1/auth/logout";
+
+/// Generated per run, so no password is hard-coded.
+fn random_password() -> String {
+    format!("{:016x}", getrandom::u64().expect("random"))
+}
+
+fn password() -> &'static str {
+    static PASSWORD: LazyLock<String> = LazyLock::new(random_password);
+    &PASSWORD
+}
 
 struct Server {
     files: TempDir,
@@ -86,7 +96,7 @@ impl Server {
     /// There is no API for a second account, so cross-user tests insert it directly.
     async fn insert_user(&self, id: &str, username: &str) {
         let hash = Argon2::default()
-            .hash_password(PASSWORD.as_bytes())
+            .hash_password(password().as_bytes())
             .expect("hash")
             .to_string();
         sqlx::query(
@@ -127,11 +137,8 @@ async fn send(
     let text = String::from_utf8_lossy(&bytes).into_owned();
     let json = serde_json::from_str(&text).unwrap_or(Value::Null);
     // R14 and R9: never cached, never shared across origins.
-    assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{uri} {status}");
-    assert!(
-        !headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN),
-        "{uri}"
-    );
+    assert_eq!(headers[header::CACHE_CONTROL], "no-store", "{status}");
+    assert!(!headers.contains_key(header::ACCESS_CONTROL_ALLOW_ORIGIN));
     Reply {
         status,
         headers,
@@ -211,13 +218,13 @@ fn signed_in(reply: &Reply) -> Login {
 }
 
 async fn create_owner(router: &Router) -> Login {
-    let reply = post(router, SETUP, setup_body(TOKEN, "alice", PASSWORD)).await;
+    let reply = post(router, SETUP, setup_body(TOKEN, "alice", password())).await;
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text);
     signed_in(&reply)
 }
 
 async fn log_in(router: &Router, username: &str) -> Login {
-    let reply = post(router, LOGIN, login_body(username, PASSWORD)).await;
+    let reply = post(router, LOGIN, login_body(username, password())).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text);
     signed_in(&reply)
 }
@@ -276,19 +283,24 @@ async fn setup_is_refused_without_a_configured_or_matching_token() {
     let server = server().await;
     let disabled = server.router_with(None, true);
     for token in ["", TOKEN] {
-        let reply = post(&disabled, SETUP, setup_body(token, "alice", PASSWORD)).await;
+        let reply = post(&disabled, SETUP, setup_body(token, "alice", password())).await;
         assert_error(&reply, StatusCode::FORBIDDEN, "invalid_setup_token");
         assert!(!reply.headers.contains_key(header::SET_COOKIE));
     }
     let reply = post(
         &server.router(),
         SETUP,
-        setup_body("wrong-token-wrong-token", "alice", PASSWORD),
+        setup_body("wrong-token-wrong-token", "alice", password()),
     )
     .await;
     assert_error(&reply, StatusCode::FORBIDDEN, "invalid_setup_token");
     // The token is checked before the input.
-    let reply = post(&server.router(), SETUP, setup_body("wrong", "a", "short")).await;
+    let reply = post(
+        &server.router(),
+        SETUP,
+        setup_body("wrong", "a", &password()[..5]),
+    )
+    .await;
     assert_error(&reply, StatusCode::FORBIDDEN, "invalid_setup_token");
     assert_eq!(server.users().await, 0);
 }
@@ -302,7 +314,7 @@ async fn setup_creates_the_first_user_once() {
     assert_eq!(status.status, StatusCode::OK);
     assert_eq!(status.json, json!({"required": true}));
 
-    let reply = post(&router, SETUP, setup_body(TOKEN, "alice", PASSWORD)).await;
+    let reply = post(&router, SETUP, setup_body(TOKEN, "alice", password())).await;
     assert_eq!(reply.status, StatusCode::CREATED, "{}", reply.text);
     assert_eq!(text(&reply.json, "username"), "alice");
     let owner = signed_in(&reply);
@@ -320,13 +332,13 @@ async fn setup_creates_the_first_user_once() {
         let again = post(
             &server.router(),
             SETUP,
-            setup_body(token, "mallory", PASSWORD),
+            setup_body(token, "mallory", password()),
         )
         .await;
         assert_error(&again, StatusCode::CONFLICT, "already_initialized");
     }
     let disabled = server.router_with(None, true);
-    let again = post(&disabled, SETUP, setup_body("", "mallory", PASSWORD)).await;
+    let again = post(&disabled, SETUP, setup_body("", "mallory", password())).await;
     assert_error(&again, StatusCode::CONFLICT, "already_initialized");
     assert_eq!(server.users().await, 1);
 }
@@ -338,8 +350,8 @@ async fn concurrent_setups_create_exactly_one_user() {
     // Separate routers, so only the database can make this atomic.
     let (first, second) = (server.router(), server.router());
     let (a, b) = tokio::join!(
-        post(&first, SETUP, setup_body(TOKEN, "alice", PASSWORD)),
-        post(&second, SETUP, setup_body(TOKEN, "bob", PASSWORD)),
+        post(&first, SETUP, setup_body(TOKEN, "alice", password())),
+        post(&second, SETUP, setup_body(TOKEN, "bob", password())),
     );
     let mut statuses = [a.status, b.status];
     statuses.sort();
@@ -355,12 +367,12 @@ async fn setup_rejects_invalid_usernames_and_passwords() {
     let long_name = "a".repeat(65);
     let long_password = "p".repeat(129);
     let cases = [
-        ("ab", PASSWORD),
-        ("   ab   ", PASSWORD),
-        (long_name.as_str(), PASSWORD),
-        ("ali\nce", PASSWORD),
-        ("ali\u{0}ce", PASSWORD),
-        ("alice", "elevenchars"),
+        ("ab", password()),
+        ("   ab   ", password()),
+        (long_name.as_str(), password()),
+        ("ali\nce", password()),
+        ("ali\u{0}ce", password()),
+        ("alice", &password()[..11]),
         ("alice", long_password.as_str()),
     ];
     for (username, password) in cases {
@@ -394,9 +406,9 @@ async fn setup_accepts_the_length_limits() {
 async fn usernames_are_trimmed_and_unique_ignoring_case() {
     let server = server().await;
     let router = server.router();
-    let reply = post(&router, SETUP, setup_body(TOKEN, "  Alice  ", PASSWORD)).await;
+    let reply = post(&router, SETUP, setup_body(TOKEN, "  Alice  ", password())).await;
     assert_eq!(text(&reply.json, "username"), "Alice");
-    let login = post(&router, LOGIN, login_body("ALICE", PASSWORD)).await;
+    let login = post(&router, LOGIN, login_body("ALICE", password())).await;
     assert_eq!(login.status, StatusCode::OK, "{}", login.text);
     assert_eq!(text(&login.json, "username"), "Alice");
     let duplicate = sqlx::query(
@@ -413,8 +425,8 @@ async fn oversized_and_non_json_bodies_are_refused() {
     let server = server().await;
     let huge = "x".repeat(5000);
     let forms = [
-        (SETUP, setup_body(TOKEN, "alice", PASSWORD).to_string()),
-        (LOGIN, login_body("alice", PASSWORD).to_string()),
+        (SETUP, setup_body(TOKEN, "alice", password()).to_string()),
+        (LOGIN, login_body("alice", password()).to_string()),
     ];
     for (uri, body) in forms {
         for content_type in ["text/plain", "application/x-www-form-urlencoded"] {
@@ -435,7 +447,7 @@ async fn oversized_and_non_json_bodies_are_refused() {
 async fn only_hashes_are_stored_and_no_secret_is_returned() {
     let server = server().await;
     let router = server.router();
-    let reply = post(&router, SETUP, setup_body(TOKEN, "alice", PASSWORD)).await;
+    let reply = post(&router, SETUP, setup_body(TOKEN, "alice", password())).await;
     let owner = signed_in(&reply);
 
     let hash: String = sqlx::query_scalar("SELECT password_hash FROM users")
@@ -455,14 +467,14 @@ async fn only_hashes_are_stored_and_no_secret_is_returned() {
     assert_eq!(csrf, owner.csrf);
     assert_ne!(owner.csrf, owner.token);
 
-    let login = post(&router, LOGIN, login_body("alice", PASSWORD)).await;
+    let login = post(&router, LOGIN, login_body("alice", password())).await;
     let second = signed_in(&login);
     assert_ne!(second.token, owner.token);
     assert_ne!(second.csrf, owner.csrf);
     let session = get(&router, SESSION, &owner.cookie).await;
     let list = get(&router, SESSIONS, &owner.cookie).await;
     for body in [&reply.text, &login.text, &session.text, &list.text] {
-        for secret in [PASSWORD, TOKEN, &owner.token, &second.token, "$argon2"] {
+        for secret in [password(), TOKEN, &owner.token, &second.token, "$argon2"] {
             assert!(!body.contains(secret), "{body}");
         }
     }
@@ -475,8 +487,8 @@ async fn session_cookie_attributes_follow_the_secure_setting() {
     for secure in [true, false] {
         let server = server().await;
         let router = server.router_with(Some(TOKEN), secure);
-        let setup = post(&router, SETUP, setup_body(TOKEN, "alice", PASSWORD)).await;
-        let login = post(&router, LOGIN, login_body("alice", PASSWORD)).await;
+        let setup = post(&router, SETUP, setup_body(TOKEN, "alice", password())).await;
+        let login = post(&router, LOGIN, login_body("alice", password())).await;
         for reply in [setup, login] {
             let found = attributes(set_cookie(&reply));
             for wanted in ["httponly", "samesite=strict", "path=/", "max-age=604800"] {
@@ -633,14 +645,15 @@ async fn setup_and_login_share_ten_attempts_per_window() {
     let server = server().await;
     let router = server.router();
     let owner = create_owner(&router).await;
+    let wrong = random_password();
     for _ in 0..9 {
-        let reply = post(&router, LOGIN, login_body("alice", "wrong password!")).await;
+        let reply = post(&router, LOGIN, login_body("alice", &wrong)).await;
         assert_error(&reply, StatusCode::UNAUTHORIZED, "invalid_credentials");
     }
-    let limited = post(&router, LOGIN, login_body("alice", PASSWORD)).await;
+    let limited = post(&router, LOGIN, login_body("alice", password())).await;
     assert_error(&limited, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
     assert!(!limited.headers.contains_key(header::SET_COOKIE));
-    let setup = post(&router, SETUP, setup_body(TOKEN, "bob", PASSWORD)).await;
+    let setup = post(&router, SETUP, setup_body(TOKEN, "bob", password())).await;
     assert_error(&setup, StatusCode::TOO_MANY_REQUESTS, "rate_limited");
     // Only setup and login are limited.
     assert_eq!(
@@ -658,10 +671,11 @@ async fn unknown_user_and_wrong_password_are_indistinguishable() {
     create_owner(&server.router()).await;
     let router = server.router();
     let mut fastest = [Duration::MAX; 2];
+    let wrong = random_password();
     for _ in 0..3 {
         for (index, username) in ["alice", "nobody"].into_iter().enumerate() {
             let started = Instant::now();
-            let reply = post(&router, LOGIN, login_body(username, "wrong password!")).await;
+            let reply = post(&router, LOGIN, login_body(username, &wrong)).await;
             fastest[index] = fastest[index].min(started.elapsed());
             assert_error(&reply, StatusCode::UNAUTHORIZED, "invalid_credentials");
             assert!(!reply.headers.contains_key(header::SET_COOKIE));

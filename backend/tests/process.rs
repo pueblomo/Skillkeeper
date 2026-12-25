@@ -193,7 +193,7 @@ fn unset_or_empty_setup_token_starts_with_setup_refused() {
             "POST /api/v1/auth/setup",
             r#"{"setupToken":"","username":"alice","password":"correct horse battery"}"#,
         );
-        assert!(response.starts_with("HTTP/1.1 403"), "{response}");
+        assert!(response.starts_with("HTTP/1.1 403"));
         server.stop();
     }
 }
@@ -215,12 +215,12 @@ fn environment_configures_setup_and_secrets_are_never_logged() {
         let body =
             format!(r#"{{"setupToken":"{token}","username":"alice","password":"{password}"}}"#);
         let created = server.send("POST /api/v1/auth/setup", &body);
-        assert!(created.starts_with("HTTP/1.1 201"), "{created}");
+        assert!(created.starts_with("HTTP/1.1 201"));
         let cookie = created
             .lines()
             .find(|line| line.to_ascii_lowercase().starts_with("set-cookie:"))
             .expect("session cookie");
-        assert_eq!(cookie.contains("; Secure"), expected, "{cookie}");
+        assert_eq!(cookie.contains("; Secure"), expected);
         let session = cookie
             .split("skillkeeper_session=")
             .nth(1)
@@ -230,7 +230,7 @@ fn environment_configures_setup_and_secrets_are_never_logged() {
             "POST /api/v1/auth/login",
             r#"{"username":"alice","password":"wrong password secret"}"#,
         );
-        assert!(bad.starts_with("HTTP/1.1 401"), "{bad}");
+        assert!(bad.starts_with("HTTP/1.1 401"));
         let log = server.stop();
         for secret in [token, password, "wrong password secret", session, "$argon2"] {
             assert!(!log.contains(secret), "secret in log: {log}");
