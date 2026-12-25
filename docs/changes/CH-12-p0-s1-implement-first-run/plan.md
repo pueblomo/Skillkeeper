@@ -1,7 +1,7 @@
 ---
 id: CH-12-p0-s1-implement-first-run
 stage: plan
-status: draft
+status: accepted
 ---
 
 # First-run identity, authentication and owner authorization — plan
@@ -108,7 +108,7 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 ```
 
 ## Open questions
-- [ ] Should setup require an operator-set `SKILLKEEPER_SETUP_TOKEN`? Without it, whoever reaches a fresh instance first owns it. Default: yes, setup is disabled until the token is set.
-- [ ] Should the session cookie be `Secure` by default? Plain-HTTP LAN users must then opt out. Default: yes, with `SKILLKEEPER_COOKIE_SECURE=false` as the opt-out.
-- [ ] How long should a session last? Default: 7 days from sign-in, no renewal.
-- [ ] Is there any way to add a second account now? Default: no; cross-user tests insert it directly.
+- [x] Should setup require an operator-set `SKILLKEEPER_SETUP_TOKEN`? Without it, whoever reaches a fresh instance first owns it. Default: yes, setup is disabled until the token is set. → yes, setup is disabled until the token is set (default)
+- [x] Should the session cookie be `Secure` by default? Plain-HTTP LAN users must then opt out. Default: yes, with `SKILLKEEPER_COOKIE_SECURE=false` as the opt-out. → yes, with `SKILLKEEPER_COOKIE_SECURE=false` as the opt-out (default)
+- [x] How long should a session last? Default: 7 days from sign-in, no renewal. → 7 days from sign-in, no renewal (default)
+- [x] Is there any way to add a second account now? Default: no; cross-user tests insert it directly. → no; cross-user tests insert it directly (default)
