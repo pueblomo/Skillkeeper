@@ -1,4 +1,4 @@
-RUN: 185
+RUN: 186
 
 # Skills and competencies — design
 
@@ -10,7 +10,16 @@ RUN: 185
 - The panel adds no `role="status"`.
 
 ## Interaction and states
-Journey: sign in → the panel appears under the Account card → create, edit, link, switch view. No router.
+### User flows
+No router. Every flow starts signed in, with the panel under the Account card.
+- **Start:** "New skill" → Add skill. "New competency" → Add competency. It starts Unassigned.
+- **Share a competency:** pick it under each skill → Link. It stays one item, listing every skill after "In:".
+- **Change:** Edit → change fields or Status → Save. Cancel discards.
+- **Pause or archive:** Edit → Status → Save. The item leaves the Active view.
+- **Reactivate:** Show "Paused" or "Archived" → Edit → Status "Active" → Save.
+- **Unlink:** Remove under the skill. Skill and competency both stay.
+- **Session ended:** a write shows "Your session ended. Reload the page to sign in." and keeps the input. A failed load shows the load error.
+- **Sign out:** the panel unmounts. Loaded data and unsaved input are dropped, so none carries to another account.
 
 **Load**
 - Loading: one card with `p.status-detail` "Loading your skills…". No forms yet.
@@ -45,10 +54,42 @@ Journey: sign in → the panel appears under the Account card → create, edit, 
 - Remove or Link success, when the pressed button is gone → that skill's `h3`.
 - Move focus only after the reload has rendered the target, and only if focus is on `body` or was inside the closed form.
 
+**Archive and pause**
+- Status is changed only in the edit form. There is no delete, archive shortcut or confirmation.
+- Only the edited item changes. Its fields and memberships stay.
+- A paused or archived competency stays listed under its skills, marked "(paused)" or "(archived)". It can still be removed.
+- A paused or archived skill keeps its competencies and its Link picker.
+- Paused competencies can be linked. Archived ones are not offered.
+
+**Responsive and theme**
+- One column at every width. There is no breakpoint-specific layout.
+- Long names, text and option labels wrap or stay inside their control. Item rows and button groups wrap.
+- Light and dark follow `prefers-color-scheme` through the existing tokens. State is always given in words, never by colour alone.
+
 **Membership**
 - The picker is a `<form>` with a `required` select. First option: value `""`, text "Choose a competency".
 - Nothing left to link → no picker and no button.
 - No confirmation for Remove: it can be linked again.
+
+## Data, API and security contract
+`spec.md` (Data, API) is exact. The UI and backend rely on this:
+
+**Relationships**
+- A user owns skills and competencies. `skill_memberships` joins them, many-to-many, one row per pair.
+- Composite `(owner_id, id)` foreign keys make a cross-user link impossible in the database.
+- A skill carries `competencyIds`. "In:" is derived from the skills on the client.
+
+**Owner scoping, session, CSRF**
+- The owner comes only from the session (`Extension<Owner>`). No request field names it.
+- All curriculum routes sit inside the existing `protected` router: no session 401, non-GET without a valid CSRF header 403, `no-store` on responses. Do not change that check.
+- Every query filters by `owner_id`. Another user's id, in path or body, gives the same 404 as an unknown id, never 409, and changes nothing.
+- The UI sends `X-CSRF-Token` from `account.csrfToken` on every write. It keeps no token or data in browser storage.
+
+**Validation**
+- The server decides. Name: trimmed, 1–120 characters, no control characters. Description and target: at most 2000. Else 400.
+- Missing field or unknown status, type or priority: 422. Unknown list filter: 400. Body limit: 64 KiB.
+- An update sends every field plus `revision`. Stale gives 409. A duplicate link gives 409.
+- The client validates API responses as `unknown` before use, and renders user text as text only.
 
 ## Design contract
 
@@ -123,5 +164,17 @@ Keyboard only:
 Screen reader semantics (accessibility snapshot):
 - Headings run `h1` → `h2` → `h3`. Forms are named. Errors are alerts. No new `status` role.
 - Button names include the item name.
+
+Test coverage (locked tests; do not edit them):
+
+| Area | Where |
+| --- | --- |
+| Create, update, pause, archive, reactivate, shared membership, filters | `backend/tests/curriculum.rs` |
+| Other user's ids, 401, CSRF 403, limits, 422, stale revision | `backend/tests/curriculum.rs` |
+| Loading, errors, retry, create, edit, link, conflict, focus, unique ids | `CurriculumPanel.test.tsx` |
+| Panel only when signed in | `AuthPanel.test.tsx` |
+| Real-server flow, reload, 375px overflow in both themes (CI only) | `frontend/e2e/auth.spec.ts` |
+
+The tests do not check target sizes, contrast, 320px wrapping or focus after Link and Remove. The designer review checks those in the browser.
 
 Tools: `vitest run src`; Playwright browser tools against a local server with a temporary data directory and setup token.
