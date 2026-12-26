@@ -32,6 +32,7 @@ UI/UX: required
 - `frontend/src/shared/api/sessions.ts` — imports `optional` instead of defining it
 - `frontend/src/shared/api/curriculum.ts` — graph types and calls
 - `frontend/src/shared/ui/usePanel.ts` — hands the error code to `messageFor`
+- `frontend/src/shared/ui/form.tsx` — `recommendation`, the words for dimension and level, used by the list and the graph (added while building: both need it, and the graph must stay a separate chunk)
 - `frontend/src/features/curriculum/CurriculumPanel.tsx` — list editing, graph card
 - `frontend/src/features/curriculum/PrerequisiteGraph.tsx` (new) — layout and React Flow
 - `frontend/src/features/curriculum/flow.js` (new) — re-export of React Flow
@@ -155,7 +156,7 @@ Frontend
    - `layers(edges)`: a named, pure export giving each id its row, which is one more than its deepest prerequisite. It returns a `Map<string, number>`; rows start at 0. Loop at most once per node, so bad data cannot hang the page.
    - Leave React Flow's own edge label ("Edge from {source id} to {target id}") in place. The tests read the arrow's direction from it.
    - Fixed node width, height and `handles`. React Flow then needs no measuring, and edges also render in jsdom.
-   - `flow.js` holds `export { Controls, ReactFlow } from '@xyflow/react';`. `flow.d.ts` types only the props used. Import `@xyflow/react/dist/style.css`.
+   - `flow.js` holds `export { BaseEdge, Controls, ReactFlow } from '@xyflow/react';` (`BaseEdge` for the arrow labels, see design.md). `flow.d.ts` types only the props used. Import `@xyflow/react/dist/style.css`.
    - Read-only: dragging, connecting, selecting and node/edge focus are off. The zoom buttons stay. Set `preventScrolling={false}` and `zoomOnScroll={false}` so the page still scrolls.
    - The wrapper needs a height, or React Flow draws nothing. Colours go through the `--xy-*` variables and our tokens. Its CSS follows our `color-scheme` by itself.
    - Long names must stay inside their node.

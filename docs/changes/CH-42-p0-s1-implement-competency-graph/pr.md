@@ -1,0 +1,39 @@
+CH-42-p0-s1-implement-competency-graph: Competency graph and soft prerequisites
+
+Learners can say which competency builds on which, in the existing competency list, and see it all as a graph. The server checks every edit in one write transaction, so no loop can be stored. It extends the `curriculum` module and `CurriculumPanel`, builds on the helpers in `shared/` and `web.rs`, and adds one dependency, React Flow, loaded only when the graph is opened.
+
+Plan: `docs/changes/CH-42-p0-s1-implement-competency-graph/plan.md`
+
+## Requirements
+
+Backend tests are in `backend/tests/curriculum.rs`. "List", "graph" and "failed chunk" are `CurriculumPanel.prerequisites.test.tsx`, `PrerequisiteGraph.test.tsx` and `CurriculumPanel.graph.test.tsx`.
+
+| Requirement | Code | Test |
+| --- | --- | --- |
+| 1, 3, 4, 5 | `repository.rs` `graph`, `add_prerequisite`, `remove_prerequisite` | `prerequisites_are_added_read_back_and_removed`, `edges_of_the_same_time_are_ordered_by_ids` |
+| 2 | `domain.rs` `valid_recommendation`, `Dimension` | `malformed_prerequisite_edits_write_nothing`, unit tests in `domain.rs` |
+| 6, 8, 9 | `add_prerequisite`, `remove_prerequisite`, `api.rs` `edited` | `duplicates_repeats_and_stale_edits_change_nothing` |
+| 7 | recursive query in `add_prerequisite` | `cycles_of_any_length_are_refused_across_skills_and_statuses`, `a_diamond_is_accepted` |
+| 10 | `owner_id` in every query, composite foreign keys | `another_users_graph_is_neither_shown_nor_changed` |
+| 11 | `BEGIN IMMEDIATE` | `of_two_simultaneous_edits_exactly_one_is_accepted` |
+| 12 | existing session and CSRF layer | `the_graph_needs_a_session_and_its_edits_the_csrf_token` |
+| 13, 17 | no other route reads the edges | `prerequisites_survive_a_status_change_and_lock_nothing`, list |
+| 14, 15, 18 | `CurriculumPanel.tsx` `prerequisiteParts`, `messageFor` | list, `frontend/e2e/auth.spec.ts` |
+| 16 | `PrerequisiteGraph.tsx` | graph, `frontend/e2e/auth.spec.ts` |
+| 19 | the catch on the lazy import | failed chunk |
+
+## Risk
+- New migration `0005_prerequisites.sql`. The previous version refuses a database that has it, so back up `/data` before upgrading.
+- New pinned dependency `@xyflow/react` 13.1.0 (MIT) with 19 transitive packages (MIT, ISC, BSD-3-Clause). npm reported 0 vulnerabilities when it was installed.
+
+## Open findings
+- nit, declined: at 375 px, "Fit View" cannot show a row of nine or more competencies completely. The design fixes the minimum zoom at 0.2, and names are unreadable there anyway. Dragging shows the rest, and the list has everything.
+- nit, declined: the coverage run prints a parse error for `flow.d.ts` and leaves it out. The file holds types only. Avoiding the message means changing the test config, which is a gate.
+
+## Decisions made without the human
+- The words for dimension and level are one helper, `recommendation`, in `frontend/src/shared/ui/form.tsx`, a file the plan did not list.
+- A failed graph chunk is caught on the import itself, not by an error boundary. An error inside React Flow while drawing is not caught.
+- `flow.js` also exports `BaseEdge`, as design.md asks.
+
+## Follow-ups
+none
