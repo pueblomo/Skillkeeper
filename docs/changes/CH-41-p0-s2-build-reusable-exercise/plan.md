@@ -1,7 +1,7 @@
 ---
 id: CH-41-p0-s2-build-reusable-exercise
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Exercise library and detail — plan
@@ -143,7 +143,7 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 ```
 
 ## Open questions
-- [ ] The docs do not say which difficulty values exist. Default: EASY / MEDIUM / HARD, starting at MEDIUM.
-- [ ] The docs give no duration limits. Default: whole minutes from 1 to 1440 (one day).
-- [ ] May an exercise be saved without a linked competency? Default: yes, so it can be written down first and linked later.
-- [ ] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change.
+- [x] The docs do not say which difficulty values exist. Default: EASY / MEDIUM / HARD, starting at MEDIUM. → EASY / MEDIUM / HARD, starting at MEDIUM (default)
+- [x] The docs give no duration limits. Default: whole minutes from 1 to 1440 (one day). → whole minutes from 1 to 1440 (one day) (default)
+- [x] May an exercise be saved without a linked competency? Default: yes, so it can be written down first and linked later. → yes, so it can be written down first and linked later (default)
+- [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
