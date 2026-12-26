@@ -87,6 +87,8 @@ function stubServer(signedIn = true) {
         return new Response(null, { status: 204 });
       }
       if (url === '/api/v1/sessions') return Response.json(state.sessions);
+      if (url === '/api/v1/graph')
+        return Response.json({ revision: 0, edges: [] });
       return Response.json(
         url === '/api/v1/exercises'
           ? [exercise('e1', 'Kata'), exercise('e2', 'Reading')]

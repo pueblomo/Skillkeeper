@@ -259,6 +259,21 @@ impl Server {
             "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(owner_id, skill_id, \
              competency_id, created_at) AS r FROM skill_memberships \
              ORDER BY skill_id, competency_id)",
+        ] {
+            tables.push(
+                sqlx::query_scalar(sql)
+                    .fetch_one(&self.pool)
+                    .await
+                    .expect("snapshot"),
+            );
+        }
+        tables
+    }
+
+    /// The prerequisites and graph revisions of all users.
+    async fn graph_snapshot(&self) -> Vec<String> {
+        let mut tables = Vec::new();
+        for sql in [
             "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(owner_id, \
              competency_id, prerequisite_id, required_dimension, recommended_level, created_at) \
              AS r FROM competency_prerequisites ORDER BY competency_id, prerequisite_id)",
@@ -269,7 +284,7 @@ impl Server {
                 sqlx::query_scalar(sql)
                     .fetch_one(&self.pool)
                     .await
-                    .expect("snapshot"),
+                    .expect("graph snapshot"),
             );
         }
         tables
@@ -911,7 +926,7 @@ async fn malformed_prerequisite_edits_write_nothing() {
     let b = server.competency(&alice, "b").await;
     let c = server.competency(&alice, "c").await;
     assert_done(&server.require(&alice, &a, &b, 0).await);
-    let before = server.snapshot().await;
+    let before = (server.snapshot().await, server.graph_snapshot().await);
 
     let unknown = "0123456789abcdef".to_owned();
     for (dimension, level) in [
@@ -961,7 +976,10 @@ async fn malformed_prerequisite_edits_write_nothing() {
         let reply = server.write(&alice, Method::DELETE, &uri, None).await;
         assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_input");
     }
-    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        before
+    );
 }
 
 // P7
@@ -981,10 +999,13 @@ async fn cycles_of_any_length_are_refused_across_skills_and_statuses() {
         assert_done(&server.link(&alice, &skill, competency).await);
     }
 
-    let empty = server.snapshot().await;
+    let empty = (server.snapshot().await, server.graph_snapshot().await);
     let reply = server.require(&alice, &a, &a, 0).await;
     assert_error(&reply, StatusCode::CONFLICT, "cycle");
-    assert_eq!(server.snapshot().await, empty);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        empty
+    );
 
     // a needs b, b needs c, c needs d.
     for (revision, (competency, prerequisite)) in (0..).zip([(&a, &b), (&b, &c), (&c, &d)]) {
@@ -1000,7 +1021,7 @@ async fn cycles_of_any_length_are_refused_across_skills_and_statuses() {
         .await;
     assert_done(&reply);
 
-    let before = server.snapshot().await;
+    let before = (server.snapshot().await, server.graph_snapshot().await);
     for (competency, prerequisite) in [
         (&b, &a),
         (&c, &a),
@@ -1013,7 +1034,10 @@ async fn cycles_of_any_length_are_refused_across_skills_and_statuses() {
         let reply = server.require(&alice, competency, prerequisite, 3).await;
         assert_error(&reply, StatusCode::CONFLICT, "cycle");
     }
-    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        before
+    );
 
     // Without the middle edge the way back is free.
     assert_done(&server.unrequire(&alice, &b, &c, 3).await);
@@ -1059,7 +1083,7 @@ async fn duplicates_repeats_and_stale_edits_change_nothing() {
         "recommendedLevel": 2,
     });
     assert_done(&server.post(&alice, &prerequisites(&a), body.clone()).await);
-    let before = server.snapshot().await;
+    let before = (server.snapshot().await, server.graph_snapshot().await);
 
     // The same request again, then other values with the old and the current revision.
     let reply = server.post(&alice, &prerequisites(&a), body).await;
@@ -1080,15 +1104,21 @@ async fn duplicates_repeats_and_stale_edits_change_nothing() {
         let reply = server.unrequire(&alice, &a, &b, revision).await;
         assert_error(&reply, StatusCode::CONFLICT, "conflict");
     }
-    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        before
+    );
 
     assert_done(&server.unrequire(&alice, &a, &b, 1).await);
-    let before = server.snapshot().await;
+    let before = (server.snapshot().await, server.graph_snapshot().await);
     for revision in [1, 2] {
         let reply = server.unrequire(&alice, &a, &b, revision).await;
         assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
     }
-    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        before
+    );
     assert_eq!(
         server.graph(&alice).await,
         json!({"revision": 2, "edges": []})
@@ -1146,7 +1176,7 @@ async fn another_users_graph_is_neither_shown_nor_changed() {
         json!({"revision": 0, "edges": []})
     );
 
-    let before = server.snapshot().await;
+    let before = (server.snapshot().await, server.graph_snapshot().await);
     let unknown = "0123456789abcdef".to_owned();
     // A matching and a stale revision must look the same: never 409.
     for revision in [0, 1, 7] {
@@ -1173,7 +1203,10 @@ async fn another_users_graph_is_neither_shown_nor_changed() {
             assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
         }
     }
-    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        before
+    );
 
     // Each user has their own revision.
     assert_done(&server.require(&bob, &b_one, &b_two, 0).await);
@@ -1213,7 +1246,7 @@ async fn the_graph_needs_a_session_and_its_edits_the_csrf_token() {
     let b = server.competency(&alice, "b").await;
     let c = server.competency(&alice, "c").await;
     assert_done(&server.require(&alice, &a, &b, 0).await);
-    let before = server.snapshot().await;
+    let before = (server.snapshot().await, server.graph_snapshot().await);
 
     let reply = server.send(Method::GET, GRAPH, &[], None).await;
     assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
@@ -1241,7 +1274,10 @@ async fn the_graph_needs_a_session_and_its_edits_the_csrf_token() {
             assert_error(&reply, StatusCode::FORBIDDEN, "csrf_failed");
         }
     }
-    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        (server.snapshot().await, server.graph_snapshot().await),
+        before
+    );
 }
 
 // P13, P17
@@ -1270,6 +1306,8 @@ async fn prerequisites_survive_a_status_change_and_lock_nothing() {
         "durationMinutes": 25,
         "competencyIds": [a],
     });
-    server.create(&alice, "/api/v1/exercises", body).await;
+    let exercise = server.create(&alice, "/api/v1/exercises", body).await;
+    let body = json!({"exerciseId": exercise});
+    server.create(&alice, "/api/v1/sessions", body).await;
     assert_eq!(server.graph(&alice).await, graph);
 }
