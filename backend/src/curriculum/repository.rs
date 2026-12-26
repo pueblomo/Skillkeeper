@@ -1,7 +1,7 @@
 //! Every query is scoped by `owner_id`.
 
 use serde::Serialize;
-use sqlx::{FromRow, Result, SqlitePool};
+use sqlx::{FromRow, Result, SqliteConnection, SqlitePool};
 
 #[derive(FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +52,38 @@ pub enum Update {
     /// The owner has the item, at another revision.
     Stale,
     Missing,
+}
+
+#[derive(FromRow, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Edge {
+    pub competency_id: String,
+    pub prerequisite_id: String,
+    pub required_dimension: Option<String>,
+    pub recommended_level: Option<i64>,
+}
+
+#[derive(Serialize)]
+pub struct Graph {
+    pub revision: i64,
+    pub edges: Vec<Edge>,
+}
+
+pub struct NewEdge<'a> {
+    pub competency_id: &'a str,
+    pub prerequisite_id: &'a str,
+    pub required_dimension: Option<&'static str>,
+    pub recommended_level: Option<i64>,
+}
+
+pub enum GraphEdit {
+    Done,
+    /// The owner lacks one of the competencies, or the edge to remove.
+    Missing,
+    Duplicate,
+    /// The graph is at another revision.
+    Stale,
+    Cycle,
 }
 
 /// `filter` is a status or `ALL`.
@@ -262,4 +294,152 @@ pub async fn unlink(
     .execute(pool)
     .await?;
     Ok(done.rows_affected() == 1)
+}
+
+/// Takes the write lock before the first read, so no other edit can pass the same checks.
+const LOCK: &str = "BEGIN IMMEDIATE";
+
+async fn graph_revision(connection: &mut SqliteConnection, owner_id: &str) -> Result<i64> {
+    let revision = sqlx::query_scalar("SELECT revision FROM curriculum_graphs WHERE owner_id = ?")
+        .bind(owner_id)
+        .fetch_optional(connection)
+        .await?;
+    Ok(revision.unwrap_or(0))
+}
+
+async fn raise_graph_revision(connection: &mut SqliteConnection, owner_id: &str) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO curriculum_graphs (owner_id, revision) VALUES (?, 1) \
+         ON CONFLICT (owner_id) DO UPDATE SET revision = revision + 1",
+    )
+    .bind(owner_id)
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+async fn edge_exists(
+    connection: &mut SqliteConnection,
+    owner_id: &str,
+    competency_id: &str,
+    prerequisite_id: &str,
+) -> Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM competency_prerequisites \
+         WHERE owner_id = ? AND competency_id = ? AND prerequisite_id = ?)",
+    )
+    .bind(owner_id)
+    .bind(competency_id)
+    .bind(prerequisite_id)
+    .fetch_one(connection)
+    .await
+}
+
+/// One transaction, so the revision belongs to the edges.
+pub async fn graph(pool: &SqlitePool, owner_id: &str) -> Result<Graph> {
+    let mut transaction = pool.begin().await?;
+    let revision = graph_revision(&mut transaction, owner_id).await?;
+    let edges = sqlx::query_as(
+        "SELECT competency_id, prerequisite_id, required_dimension, recommended_level \
+         FROM competency_prerequisites WHERE owner_id = ? \
+         ORDER BY created_at, competency_id, prerequisite_id",
+    )
+    .bind(owner_id)
+    .fetch_all(&mut *transaction)
+    .await?;
+    transaction.commit().await?;
+    Ok(Graph { revision, edges })
+}
+
+pub async fn add_prerequisite(
+    pool: &SqlitePool,
+    owner_id: &str,
+    edge: &NewEdge<'_>,
+    revision: i64,
+    now: i64,
+) -> Result<GraphEdit> {
+    let mut transaction = pool.begin_with(LOCK).await?;
+    let owned: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM competencies WHERE owner_id = ?1 AND id = ?2) \
+         AND EXISTS (SELECT 1 FROM competencies WHERE owner_id = ?1 AND id = ?3)",
+    )
+    .bind(owner_id)
+    .bind(edge.competency_id)
+    .bind(edge.prerequisite_id)
+    .fetch_one(&mut *transaction)
+    .await?;
+    if !owned {
+        return Ok(GraphEdit::Missing);
+    }
+    if edge_exists(
+        &mut transaction,
+        owner_id,
+        edge.competency_id,
+        edge.prerequisite_id,
+    )
+    .await?
+    {
+        return Ok(GraphEdit::Duplicate);
+    }
+    if graph_revision(&mut transaction, owner_id).await? != revision {
+        return Ok(GraphEdit::Stale);
+    }
+    // Everything the prerequisite needs, itself included. UNION drops repeats, so it always ends.
+    let cycle: bool = sqlx::query_scalar(
+        "WITH RECURSIVE needed(id) AS (SELECT ?2 UNION \
+         SELECT p.prerequisite_id FROM competency_prerequisites p \
+         JOIN needed ON p.competency_id = needed.id WHERE p.owner_id = ?1) \
+         SELECT EXISTS (SELECT 1 FROM needed WHERE id = ?3)",
+    )
+    .bind(owner_id)
+    .bind(edge.prerequisite_id)
+    .bind(edge.competency_id)
+    .fetch_one(&mut *transaction)
+    .await?;
+    if cycle {
+        return Ok(GraphEdit::Cycle);
+    }
+    sqlx::query(
+        "INSERT INTO competency_prerequisites (owner_id, competency_id, prerequisite_id, \
+         required_dimension, recommended_level, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(owner_id)
+    .bind(edge.competency_id)
+    .bind(edge.prerequisite_id)
+    .bind(edge.required_dimension)
+    .bind(edge.recommended_level)
+    .bind(now)
+    .execute(&mut *transaction)
+    .await?;
+    raise_graph_revision(&mut transaction, owner_id).await?;
+    transaction.commit().await?;
+    Ok(GraphEdit::Done)
+}
+
+pub async fn remove_prerequisite(
+    pool: &SqlitePool,
+    owner_id: &str,
+    competency_id: &str,
+    prerequisite_id: &str,
+    revision: i64,
+) -> Result<GraphEdit> {
+    let mut transaction = pool.begin_with(LOCK).await?;
+    if !edge_exists(&mut transaction, owner_id, competency_id, prerequisite_id).await? {
+        return Ok(GraphEdit::Missing);
+    }
+    if graph_revision(&mut transaction, owner_id).await? != revision {
+        return Ok(GraphEdit::Stale);
+    }
+    sqlx::query(
+        "DELETE FROM competency_prerequisites \
+         WHERE owner_id = ? AND competency_id = ? AND prerequisite_id = ?",
+    )
+    .bind(owner_id)
+    .bind(competency_id)
+    .bind(prerequisite_id)
+    .execute(&mut *transaction)
+    .await?;
+    raise_graph_revision(&mut transaction, owner_id).await?;
+    transaction.commit().await?;
+    Ok(GraphEdit::Done)
 }

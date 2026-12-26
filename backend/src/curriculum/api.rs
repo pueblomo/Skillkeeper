@@ -1,6 +1,6 @@
 use super::{
-    domain::{self, CompetencyType, Priority, Status},
-    repository::{self, CompetencyFields, SkillFields, Update},
+    domain::{self, CompetencyType, Dimension, Priority, Status},
+    repository::{self, CompetencyFields, GraphEdit, NewEdge, SkillFields, Update},
 };
 use crate::{
     identity::Owner,
@@ -31,6 +31,12 @@ pub(crate) fn router(pool: SqlitePool) -> Router {
         .route("/skills/{id}/competencies/{competency_id}", delete(unlink))
         .route("/competencies", get(competencies).post(create_competency))
         .route("/competencies/{id}", put(update_competency))
+        .route("/graph", get(graph))
+        .route("/competencies/{id}/prerequisites", post(add_prerequisite))
+        .route(
+            "/competencies/{id}/prerequisites/{prerequisite_id}",
+            delete(remove_prerequisite),
+        )
         .layer(DefaultBodyLimit::max(BODY_BYTES))
         .with_state(pool)
 }
@@ -259,4 +265,64 @@ async fn unlink(
     } else {
         Err(NOT_FOUND)
     }
+}
+
+fn edited(edit: GraphEdit) -> Result<StatusCode, ApiError> {
+    match edit {
+        GraphEdit::Done => Ok(StatusCode::NO_CONTENT),
+        GraphEdit::Missing => Err(NOT_FOUND),
+        GraphEdit::Duplicate => Err(ApiError(StatusCode::CONFLICT, "duplicate")),
+        GraphEdit::Stale => Err(ApiError(StatusCode::CONFLICT, "conflict")),
+        GraphEdit::Cycle => Err(ApiError(StatusCode::CONFLICT, "cycle")),
+    }
+}
+
+async fn graph(
+    State(pool): Db,
+    Extension(owner): User,
+) -> Result<Json<repository::Graph>, ApiError> {
+    Ok(Json(repository::graph(&pool, &owner.user_id).await?))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct NewPrerequisite {
+    prerequisite_id: String,
+    graph_revision: i64,
+    required_dimension: Option<Dimension>,
+    recommended_level: Option<i64>,
+}
+
+async fn add_prerequisite(
+    State(pool): Db,
+    Extension(owner): User,
+    Path(id): Path<String>,
+    Json(new): Json<NewPrerequisite>,
+) -> Result<StatusCode, ApiError> {
+    if !domain::valid_recommendation(new.required_dimension, new.recommended_level) {
+        return Err(INVALID);
+    }
+    let edge = NewEdge {
+        competency_id: &id,
+        prerequisite_id: &new.prerequisite_id,
+        required_dimension: new.required_dimension.map(Dimension::as_str),
+        recommended_level: new.recommended_level,
+    };
+    edited(
+        repository::add_prerequisite(&pool, &owner.user_id, &edge, new.graph_revision, now()?)
+            .await?,
+    )
+}
+
+async fn remove_prerequisite(
+    State(pool): Db,
+    Extension(owner): User,
+    Path((id, prerequisite_id)): Path<(String, String)>,
+    RawQuery(query): RawQuery,
+) -> Result<StatusCode, ApiError> {
+    let revision = domain::graph_revision(query.as_deref()).ok_or(INVALID)?;
+    edited(
+        repository::remove_prerequisite(&pool, &owner.user_id, &id, &prerequisite_id, revision)
+            .await?,
+    )
 }

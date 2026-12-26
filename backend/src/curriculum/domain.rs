@@ -55,6 +55,33 @@ impl CompetencyType {
     }
 }
 
+/// What a prerequisite can recommend. Retention comes from review history, so it is no choice here.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Dimension {
+    Understanding,
+    Application,
+}
+
+impl Dimension {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Understanding => "UNDERSTANDING",
+            Self::Application => "APPLICATION",
+        }
+    }
+}
+
+/// A level only means something together with a dimension.
+pub fn valid_recommendation(dimension: Option<Dimension>, level: Option<i64>) -> bool {
+    level.is_none_or(|level| dimension.is_some() && (1..=5).contains(&level))
+}
+
+/// The graph revision a remove is based on. `None` for any query but `revision=<integer>`.
+pub fn graph_revision(query: Option<&str>) -> Option<i64> {
+    query?.strip_prefix("revision=")?.parse().ok()
+}
+
 /// The status a list query asks for, or `ALL`. `None` for any other query.
 pub fn list_filter(query: Option<&str>) -> Option<&'static str> {
     match query {
@@ -68,7 +95,7 @@ pub fn list_filter(query: Option<&str>) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::list_filter;
+    use super::{Dimension, graph_revision, list_filter, valid_recommendation};
 
     #[test]
     fn only_known_list_queries_pass() {
@@ -76,5 +103,33 @@ mod tests {
         assert_eq!(list_filter(Some("status=ALL")), Some("ALL"));
         assert_eq!(list_filter(Some("")), None);
         assert_eq!(list_filter(Some("status=ALL&x=1")), None);
+    }
+
+    #[test]
+    fn a_level_needs_a_dimension_and_is_one_to_five() {
+        let dimension = Some(Dimension::Application);
+        assert!(valid_recommendation(None, None));
+        assert!(valid_recommendation(dimension, None));
+        assert!(valid_recommendation(dimension, Some(1)));
+        assert!(valid_recommendation(dimension, Some(5)));
+        assert!(!valid_recommendation(dimension, Some(0)));
+        assert!(!valid_recommendation(dimension, Some(6)));
+        assert!(!valid_recommendation(None, Some(3)));
+    }
+
+    #[test]
+    fn only_a_single_integer_revision_passes() {
+        assert_eq!(graph_revision(Some("revision=12")), Some(12));
+        for query in [
+            "",
+            "revision",
+            "revision=",
+            "revision=1.0",
+            "revision=1&x=1",
+            "x=1",
+        ] {
+            assert_eq!(graph_revision(Some(query)), None, "{query}");
+        }
+        assert_eq!(graph_revision(None), None);
     }
 }
