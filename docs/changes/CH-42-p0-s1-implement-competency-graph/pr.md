@@ -27,7 +27,7 @@ Backend tests are in `backend/tests/curriculum.rs`. "List", "graph" and "failed 
 - New pinned dependency `@xyflow/react` 13.1.0 (MIT) with 19 transitive packages (MIT, ISC, BSD-3-Clause). npm reported 0 vulnerabilities when it was installed.
 
 ## Open findings
-Dashboard check, round 4:
+Dashboard check, rounds 4 and 5 (the same refusal twice):
 - blocker, open, needs a human: "the accepted spec changed after plan approval". No commit can fix this. To approve the spec, comment `accept spec` on the ticket.
   - `spec.md` has not changed since commit 1052cf3. The latest "accepted" commit, 1cb328f, came right after it and holds the same file.
   - It does differ from the version accepted before that, in ec7fa78. The dashboard may be comparing with that one; its message does not say.
@@ -37,6 +37,7 @@ Dashboard check, round 4:
     - The design names the practice session next to the exercises, and says `SessionPanel` needs no change.
     - The concerns on domain events and shared code mention CH-40's table and `sessions.ts`.
   - The spec was not reverted: the old text would contradict the code.
+  - Checked again in round 5: `spec.md` is still the file in 1cb328f, and no code or test changed. Another builder round will not clear this; only the comment will.
 
 Design review, round 1:
 - major, fixed: arrow labels cover each other in small graphs.
