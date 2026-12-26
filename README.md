@@ -6,7 +6,7 @@ Skillkeeper combines personal learning management, competency graphs, knowledge 
 
 The learner owns their data and their learning path. A configurable Hermes Agent can propose improvements, but the core learning loop works without AI.
 
-**Status:** Early application (S1). The Rust server, compiled React shell, health endpoint, container definition and first-run sign-in are available. Learning features are not implemented yet; use this build for development only.
+**Status:** Early application (S1). The Rust server, compiled React shell, health endpoint, container definition, first-run sign-in, and skills and competencies (create, edit, pause, archive, link) are available. Other learning features are not implemented yet; use this build for development only.
 
 ## Product principles
 

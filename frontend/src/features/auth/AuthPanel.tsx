@@ -1,4 +1,10 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   type Account,
   ApiFailure,
@@ -67,7 +73,12 @@ function Field({
   );
 }
 
-export function AuthPanel() {
+export function AuthPanel({
+  children,
+}: {
+  /** Drawn below the card while someone is signed in. */
+  children?: (account: Account) => ReactNode;
+}) {
   const [view, setView] = useState<View>({ name: 'loading' });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -185,72 +196,75 @@ export function AuthPanel() {
   const setup = view.name === 'setup';
 
   return (
-    <section className="status-card auth-card" aria-labelledby="auth-heading">
-      <h2 id="auth-heading" ref={heading} tabIndex={-1}>
-        {headings[view.name]}
-      </h2>
-      {view.name === 'loading' && (
-        <p className="status-detail">Checking sign-in…</p>
-      )}
-      {view.name === 'unavailable' && (
-        <>
-          <p className="form-error" role="alert">
-            Sign-in is unavailable. Check your server connection.
-          </p>
-          <button type="button" onClick={retry}>
-            Retry sign-in
-          </button>
-        </>
-      )}
-      {(view.name === 'setup' || view.name === 'signIn') && (
-        // The key keeps typed values from carrying over between the two forms.
-        <form key={view.name} method="post" onSubmit={submit}>
-          {setup && (
+    <>
+      <section className="status-card auth-card" aria-labelledby="auth-heading">
+        <h2 id="auth-heading" ref={heading} tabIndex={-1}>
+          {headings[view.name]}
+        </h2>
+        {view.name === 'loading' && (
+          <p className="status-detail">Checking sign-in…</p>
+        )}
+        {view.name === 'unavailable' && (
+          <>
+            <p className="form-error" role="alert">
+              Sign-in is unavailable. Check your server connection.
+            </p>
+            <button type="button" onClick={retry}>
+              Retry sign-in
+            </button>
+          </>
+        )}
+        {(view.name === 'setup' || view.name === 'signIn') && (
+          // The key keeps typed values from carrying over between the two forms.
+          <form key={view.name} method="post" onSubmit={submit}>
+            {setup && (
+              <Field
+                label="Setup token"
+                name="setupToken"
+                type="password"
+                autoComplete="off"
+                hint="The SKILLKEEPER_SETUP_TOKEN value set on the server."
+              />
+            )}
             <Field
-              label="Setup token"
-              name="setupToken"
-              type="password"
-              autoComplete="off"
-              hint="The SKILLKEEPER_SETUP_TOKEN value set on the server."
+              label="Username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              minLength={setup ? 3 : undefined}
+              hint={setup ? '3–64 characters.' : undefined}
             />
-          )}
-          <Field
-            label="Username"
-            name="username"
-            type="text"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            minLength={setup ? 3 : undefined}
-            hint={setup ? '3–64 characters.' : undefined}
-          />
-          <Field
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete={setup ? 'new-password' : 'current-password'}
-            minLength={setup ? 12 : undefined}
-            hint={setup ? '12–128 characters.' : undefined}
-          />
-          {alert}
-          <button type="submit" disabled={pending}>
-            {setup ? 'Create account' : 'Sign in'}
-          </button>
-        </form>
-      )}
-      {view.name === 'signedIn' && (
-        <>
-          <p>Signed in as {view.account.username}</p>
-          {alert}
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => leave(view.account.csrfToken)}
-          >
-            Sign out
-          </button>
-        </>
-      )}
-    </section>
+            <Field
+              label="Password"
+              name="password"
+              type="password"
+              autoComplete={setup ? 'new-password' : 'current-password'}
+              minLength={setup ? 12 : undefined}
+              hint={setup ? '12–128 characters.' : undefined}
+            />
+            {alert}
+            <button type="submit" disabled={pending}>
+              {setup ? 'Create account' : 'Sign in'}
+            </button>
+          </form>
+        )}
+        {view.name === 'signedIn' && (
+          <>
+            <p>Signed in as {view.account.username}</p>
+            {alert}
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => leave(view.account.csrfToken)}
+            >
+              Sign out
+            </button>
+          </>
+        )}
+      </section>
+      {view.name === 'signedIn' && children?.(view.account)}
+    </>
   );
 }
