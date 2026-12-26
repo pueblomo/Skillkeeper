@@ -1,4 +1,5 @@
-//! Exercises, their competency links and revision snapshots (spec requirements R1-R13).
+//! Exercises, their competency links and revision snapshots (CH-41 requirements R1-R13), and
+//! practice sessions (CH-40 requirements S1-S15).
 
 use axum::{
     Router,
@@ -15,6 +16,7 @@ use tower::ServiceExt;
 const TOKEN: &str = "setup-token-for-tests-only";
 const EXERCISES: &str = "/api/v1/exercises";
 const COMPETENCIES: &str = "/api/v1/competencies";
+const SESSIONS: &str = "/api/v1/sessions";
 
 /// Generated per run, so no password is hard-coded.
 fn password() -> &'static str {
@@ -24,7 +26,7 @@ fn password() -> &'static str {
 }
 
 struct Server {
-    _files: TempDir,
+    files: TempDir,
     pool: SqlitePool,
     router: Router,
 }
@@ -46,6 +48,11 @@ struct Reply {
 async fn server() -> Server {
     let files = tempfile::tempdir().expect("temporary directory");
     fs::write(files.path().join("index.html"), "<h1>Skillkeeper</h1>").expect("index");
+    serve(files).await
+}
+
+/// Opens the data directory in `files`, which may hold data already.
+async fn serve(files: TempDir) -> Server {
     let pool = open_database(&files.path().join("data"))
         .await
         .expect("database");
@@ -56,7 +63,7 @@ async fn server() -> Server {
     };
     let router = app(files.path(), auth).expect("valid app");
     Server {
-        _files: files,
+        files,
         pool,
         router,
     }
@@ -228,6 +235,71 @@ impl Server {
             );
         }
         tables
+    }
+
+    /// `rows` plus every session row and event.
+    async fn session_rows(&self) -> Vec<String> {
+        let mut tables = self.rows().await;
+        for sql in [
+            "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(id, owner_id, \
+             exercise_id, exercise_revision, mode, status, started_at, ended_at, \
+             duration_minutes, outcome, reflection) AS r FROM learning_sessions ORDER BY id)",
+            "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(owner_id, \
+             session_id, competency_id) AS r FROM learning_session_competencies \
+             ORDER BY session_id, competency_id)",
+            "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(id, owner_id, \
+             type, subject_id, created_at) AS r FROM outbox_events ORDER BY id)",
+        ] {
+            tables.push(
+                sqlx::query_scalar(sql)
+                    .fetch_one(&self.pool)
+                    .await
+                    .expect("session rows"),
+            );
+        }
+        tables
+    }
+
+    /// Owner, type and subject of every event, oldest first.
+    async fn events(&self) -> Vec<(String, String, String)> {
+        sqlx::query_as("SELECT owner_id, type, subject_id FROM outbox_events ORDER BY id")
+            .fetch_all(&self.pool)
+            .await
+            .expect("events")
+    }
+
+    async fn start(&self, user: &Login, body: Value) -> String {
+        self.create(user, SESSIONS, body).await
+    }
+
+    async fn complete(&self, user: &Login, id: &str, body: Value) -> Reply {
+        self.post(user, &format!("{SESSIONS}/{id}/complete"), body)
+            .await
+    }
+
+    async fn abandon(&self, user: &Login, id: &str) -> Reply {
+        let uri = format!("{SESSIONS}/{id}/abandon");
+        self.write(user, Method::POST, &uri, None).await
+    }
+
+    async fn session(&self, user: &Login, id: &str) -> Value {
+        self.list(user, SESSIONS)
+            .await
+            .into_iter()
+            .find(|item| item["id"] == id)
+            .unwrap_or_else(|| panic!("session {id} missing"))
+    }
+
+    /// Moves the stored start, as if time had passed.
+    async fn shift_start(&self, id: &str, seconds: i64) {
+        let changed =
+            sqlx::query("UPDATE learning_sessions SET started_at = started_at + ? WHERE id = ?")
+                .bind(seconds)
+                .bind(id)
+                .execute(&self.pool)
+                .await
+                .expect("shift start");
+        assert_eq!(changed.rows_affected(), 1);
     }
 
     /// The stored snapshots of one exercise, oldest first.
@@ -800,4 +872,542 @@ async fn requests_need_a_session_and_writes_the_csrf_token() {
     let reply = server.send(Method::GET, EXERCISES, &[], None).await;
     assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
     assert_eq!(server.rows().await, before);
+}
+
+fn done(id: &str, owner: &Login) -> (String, String, String) {
+    (
+        owner.user_id.clone(),
+        "LearningSessionCompleted".to_owned(),
+        id.to_owned(),
+    )
+}
+
+// S1, S2, S13
+#[tokio::test]
+async fn starts_free_practice_with_defaults_and_with_mode_and_competencies() {
+    let server = server().await;
+    let alice = server.owner().await;
+    assert!(server.list(&alice, SESSIONS).await.is_empty());
+    let first = server.competency(&alice, "Testing").await;
+    let second = server.competency(&alice, "Ownership").await;
+
+    let id = server.start(&alice, json!({})).await;
+    let mut item = server.session(&alice, &id).await;
+    let started = item["startedAt"].as_i64().expect("startedAt");
+    assert!(started > 0);
+    let elapsed = item["elapsedSeconds"].take();
+    assert!((0..60).contains(&elapsed.as_i64().expect("elapsedSeconds")));
+    assert_eq!(
+        item,
+        json!({
+            "id": id,
+            "status": "STARTED",
+            "mode": "PRACTICE",
+            "startedAt": started,
+            "endedAt": null,
+            "elapsedSeconds": null,
+            "durationMinutes": null,
+            "outcome": null,
+            "reflection": "",
+            "competencyIds": [],
+            "exerciseId": null,
+            "title": null,
+            "instructions": "",
+            "materials": "",
+            "successCriteria": "",
+            "plannedMinutes": null,
+            "difficulty": null,
+        })
+    );
+
+    for mode in ["LEARN", "PRACTICE", "REVIEW", "APPLY"] {
+        let running = server.list(&alice, SESSIONS).await;
+        let running = running.iter().find(|item| item["status"] == "STARTED");
+        let reply = server
+            .abandon(&alice, &text(running.expect("running"), "id"))
+            .await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+        let body = json!({"mode": mode, "competencyIds": [first, second]});
+        let id = server.start(&alice, body).await;
+        let item = server.session(&alice, &id).await;
+        assert_eq!(item["mode"], mode);
+        assert_eq!(links(&item), sorted(&[&first, &second]));
+    }
+}
+
+// S1, S4, S13
+#[tokio::test]
+async fn a_session_keeps_the_exercise_as_it_was_at_the_start() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let first = server.competency(&alice, "Testing").await;
+    let second = server.competency(&alice, "Ownership").await;
+    let body = json!({
+        "title": "Kata",
+        "instructions": "1. Read",
+        "mode": "APPLY",
+        "durationMinutes": 90,
+        "difficulty": "HARD",
+        "materials": "a laptop",
+        "successCriteria": "all green",
+        "competencyIds": [first],
+    });
+    let exercise = server.create(&alice, EXERCISES, body).await;
+    let id = server.start(&alice, json!({"exerciseId": exercise})).await;
+    let check = |item: &Value, stage: &str| {
+        for (key, want) in [
+            ("exerciseId", json!(exercise)),
+            ("title", json!("Kata")),
+            ("instructions", json!("1. Read")),
+            ("mode", json!("APPLY")),
+            ("plannedMinutes", json!(90)),
+            ("difficulty", json!("HARD")),
+            ("materials", json!("a laptop")),
+            ("successCriteria", json!("all green")),
+            ("competencyIds", json!([first])),
+        ] {
+            assert_eq!(item[key], want, "{key} {stage}");
+        }
+    };
+    check(&server.session(&alice, &id).await, "after the start");
+
+    let uri = format!("{EXERCISES}/{exercise}");
+    let edit = update("Edited", "ACTIVE", 1, &[&second]);
+    let reply = server.put(&alice, &uri, edit).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    check(&server.session(&alice, &id).await, "after an edit");
+    let reply = server
+        .complete(&alice, &id, json!({"durationMinutes": 5}))
+        .await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+
+    // A new session takes the current revision.
+    let next = server.start(&alice, json!({"exerciseId": exercise})).await;
+    let edit = update("Archived", "ARCHIVED", 2, &[]);
+    let reply = server.put(&alice, &uri, edit).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    let item = server.session(&alice, &next).await;
+    assert_eq!(item["title"], "Edited");
+    assert_eq!(item["mode"], "REVIEW");
+    assert_eq!(item["plannedMinutes"], 40);
+    assert_eq!(links(&item), sorted(&[&second]));
+    check(&server.session(&alice, &id).await, "after archiving");
+}
+
+// S2, S3
+#[tokio::test]
+async fn only_one_session_runs_per_user() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let bob = server.second_user().await;
+    let exercise = server.exercise(&alice, "Kata", &[]).await;
+    let bodies = [json!({}), json!({"exerciseId": exercise})];
+
+    for (round, first) in bodies.iter().enumerate() {
+        let id = server.start(&alice, first.clone()).await;
+        let before = server.session_rows().await;
+        for second in &bodies {
+            let reply = server.post(&alice, SESSIONS, second.clone()).await;
+            assert_error(&reply, StatusCode::CONFLICT, "conflict");
+        }
+        assert_eq!(server.session_rows().await, before);
+        if round == 0 {
+            // Another user is not affected.
+            server.start(&bob, json!({})).await;
+        }
+        let reply = if round == 0 {
+            server
+                .complete(&alice, &id, json!({"durationMinutes": 5}))
+                .await
+        } else {
+            server.abandon(&alice, &id).await
+        };
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    }
+    server.start(&alice, json!({})).await;
+    assert_eq!(server.list(&alice, SESSIONS).await.len(), 3);
+}
+
+// S3
+#[tokio::test]
+async fn two_starts_at_the_same_time_leave_one_session() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let (one, two) = tokio::join!(
+        server.post(&alice, SESSIONS, json!({})),
+        server.post(&alice, SESSIONS, json!({})),
+    );
+    let mut statuses = [one.status, two.status];
+    statuses.sort();
+    assert_eq!(statuses, [StatusCode::CREATED, StatusCode::CONFLICT]);
+    assert_eq!(server.list(&alice, SESSIONS).await.len(), 1);
+}
+
+// S5, S6
+#[tokio::test]
+async fn a_refused_start_writes_nothing() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let competency = server.competency(&alice, "Testing").await;
+    let exercise = server.exercise(&alice, "Kata", &[&competency]).await;
+    let archived = server.exercise(&alice, "Old", &[]).await;
+    let reply = server
+        .put(
+            &alice,
+            &format!("{EXERCISES}/{archived}"),
+            update("Old", "ARCHIVED", 1, &[]),
+        )
+        .await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+
+    let before = server.session_rows().await;
+    for body in [
+        json!({"exerciseId": archived}),
+        json!({"exerciseId": "0123456789abcdef"}),
+        json!({"competencyIds": ["0123456789abcdef"]}),
+        json!({"competencyIds": [competency, "0123456789abcdef"]}),
+    ] {
+        let reply = server.post(&alice, SESSIONS, body).await;
+        assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+    }
+    for body in [
+        json!({"exerciseId": exercise, "mode": "PRACTICE"}),
+        json!({"exerciseId": exercise, "competencyIds": [competency]}),
+        json!({"competencyIds": [competency, competency]}),
+    ] {
+        let reply = server.post(&alice, SESSIONS, body).await;
+        assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_input");
+    }
+    for mode in ["NOPE", "practice", ""] {
+        let reply = server.post(&alice, SESSIONS, json!({"mode": mode})).await;
+        assert_eq!(reply.status, StatusCode::UNPROCESSABLE_ENTITY, "{mode}");
+    }
+    assert_eq!(server.session_rows().await, before);
+}
+
+// S7, S8, S9, S12
+#[tokio::test]
+async fn completing_stores_the_result_and_one_event() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let emoji = "🦀".repeat(2000);
+    let cases = [
+        (json!({"durationMinutes": 1}), json!(null), ""),
+        (
+            json!({"durationMinutes": 1440, "outcome": null, "reflection": ""}),
+            json!(null),
+            "",
+        ),
+        (
+            json!({"durationMinutes": 30, "outcome": "STRUGGLED", "reflection": "Hard"}),
+            json!("STRUGGLED"),
+            "Hard",
+        ),
+        (
+            json!({"durationMinutes": 30, "outcome": "MOSTLY_WORKED"}),
+            json!("MOSTLY_WORKED"),
+            "",
+        ),
+        // The limit counts characters, not bytes.
+        (
+            json!({"durationMinutes": 30, "outcome": "CONFIDENT", "reflection": emoji}),
+            json!("CONFIDENT"),
+            &emoji,
+        ),
+    ];
+    let mut events = Vec::new();
+    for (body, outcome, reflection) in cases {
+        let id = server.start(&alice, json!({})).await;
+        assert_eq!(server.events().await, events);
+        let reply = server.complete(&alice, &id, body.clone()).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+        let item = server.session(&alice, &id).await;
+        assert_eq!(item["status"], "COMPLETED");
+        assert_eq!(item["durationMinutes"], body["durationMinutes"]);
+        assert_eq!(item["outcome"], outcome);
+        assert_eq!(item["reflection"], reflection);
+        assert!(item["endedAt"].as_i64() >= item["startedAt"].as_i64());
+        events.push(done(&id, &alice));
+        assert_eq!(server.events().await, events);
+    }
+}
+
+// S7, S8
+#[tokio::test]
+async fn a_refused_completion_leaves_the_session_running() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let id = server.start(&alice, json!({})).await;
+    let before = server.session_rows().await;
+
+    for body in [
+        json!({"durationMinutes": 0}),
+        json!({"durationMinutes": -1}),
+        json!({"durationMinutes": 1441}),
+        json!({"durationMinutes": 5, "reflection": "x".repeat(2001)}),
+    ] {
+        let reply = server.complete(&alice, &id, body).await;
+        assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_input");
+    }
+    for body in [
+        json!({}),
+        json!({"outcome": "CONFIDENT"}),
+        json!({"durationMinutes": null}),
+        json!({"durationMinutes": 1.5}),
+        json!({"durationMinutes": "30"}),
+        json!({"durationMinutes": 5, "outcome": "NOPE"}),
+        json!({"durationMinutes": 5, "outcome": ""}),
+    ] {
+        let reply = server.complete(&alice, &id, body.clone()).await;
+        assert_eq!(reply.status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    }
+    assert_eq!(server.session_rows().await, before);
+    assert_eq!(server.session(&alice, &id).await["status"], "STARTED");
+}
+
+// S2, S10, S11, S12
+#[tokio::test]
+async fn an_ended_session_accepts_only_the_same_request_again() {
+    let server = server().await;
+    let alice = server.owner().await;
+
+    for full in [
+        json!({"durationMinutes": 30}),
+        json!({"durationMinutes": 30, "outcome": "CONFIDENT", "reflection": "Good"}),
+    ] {
+        let id = server.start(&alice, json!({})).await;
+        for _ in 0..2 {
+            let reply = server.complete(&alice, &id, full.clone()).await;
+            assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+        }
+        // Moved, so that a second write would show in `ended_at`.
+        server.shift_start(&id, -600).await;
+        sqlx::query("UPDATE learning_sessions SET ended_at = started_at + 60 WHERE id = ?")
+            .bind(&id)
+            .execute(&server.pool)
+            .await
+            .expect("move end");
+        let before = server.session_rows().await;
+        let reply = server.complete(&alice, &id, full.clone()).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+        for (field, value) in [
+            ("durationMinutes", json!(31)),
+            ("outcome", json!("STRUGGLED")),
+            ("reflection", json!("Other")),
+        ] {
+            let mut body = full.clone();
+            body[field] = value;
+            let reply = server.complete(&alice, &id, body).await;
+            assert_error(&reply, StatusCode::CONFLICT, "conflict");
+        }
+        if full["outcome"].is_string() {
+            let reply = server
+                .complete(&alice, &id, json!({"durationMinutes": 30}))
+                .await;
+            assert_error(&reply, StatusCode::CONFLICT, "conflict");
+        }
+        let reply = server.abandon(&alice, &id).await;
+        assert_error(&reply, StatusCode::CONFLICT, "conflict");
+        assert_eq!(server.session_rows().await, before);
+    }
+    assert_eq!(server.events().await.len(), 2);
+
+    let id = server.start(&alice, json!({})).await;
+    let reply = server.abandon(&alice, &id).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    let item = server.session(&alice, &id).await;
+    assert_eq!(item["status"], "ABANDONED");
+    assert!(item["endedAt"].is_i64());
+    assert!(item["durationMinutes"].is_null());
+    let before = server.session_rows().await;
+    let reply = server.abandon(&alice, &id).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    let reply = server
+        .complete(&alice, &id, json!({"durationMinutes": 30}))
+        .await;
+    assert_error(&reply, StatusCode::CONFLICT, "conflict");
+    assert_eq!(server.session_rows().await, before);
+    assert_eq!(server.events().await.len(), 2);
+}
+
+// S10, S12
+#[tokio::test]
+async fn two_completions_at_the_same_time_write_one_event() {
+    let server = server().await;
+    let alice = server.owner().await;
+    for (other, want) in [(30, StatusCode::NO_CONTENT), (31, StatusCode::CONFLICT)] {
+        let id = server.start(&alice, json!({})).await;
+        let (one, two) = tokio::join!(
+            server.complete(&alice, &id, json!({"durationMinutes": 30})),
+            server.complete(&alice, &id, json!({"durationMinutes": other})),
+        );
+        let mut statuses = [one.status, two.status];
+        statuses.sort();
+        assert_eq!(statuses, [StatusCode::NO_CONTENT, want]);
+        let winner = if one.status == StatusCode::NO_CONTENT {
+            30
+        } else {
+            other
+        };
+        let item = server.session(&alice, &id).await;
+        assert_eq!(item["durationMinutes"], winner);
+        let events = server.events().await;
+        let own = events.iter().filter(|event| event.2 == id).count();
+        assert_eq!(own, 1);
+    }
+    assert_eq!(server.list(&alice, SESSIONS).await.len(), 2);
+}
+
+// S13, S16
+#[tokio::test]
+async fn elapsed_time_follows_the_stored_start_and_is_never_negative() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let id = server.start(&alice, json!({})).await;
+    server.shift_start(&id, -3600).await;
+    let elapsed = |item: Value| item["elapsedSeconds"].as_i64().expect("elapsedSeconds");
+    let running = elapsed(server.session(&alice, &id).await);
+    assert!((3600..3660).contains(&running), "{running}");
+
+    // The clock was set back after the start.
+    server.shift_start(&id, 7200).await;
+    assert_eq!(elapsed(server.session(&alice, &id).await), 0);
+    let reply = server
+        .complete(&alice, &id, json!({"durationMinutes": 30}))
+        .await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    let item = server.session(&alice, &id).await;
+    assert_eq!(item["endedAt"], item["startedAt"]);
+    assert_eq!(elapsed(item), 0);
+
+    // An ended session counts to its end, not to now.
+    server.shift_start(&id, -90).await;
+    assert_eq!(elapsed(server.session(&alice, &id).await), 90);
+}
+
+// S13
+#[tokio::test]
+async fn sessions_survive_a_restart_and_are_listed_newest_first() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let exercise = server.exercise(&alice, "Kata", &[]).await;
+    let mut ids = Vec::new();
+    // Not in the order of insertion.
+    for shift in [-200, -300, -100] {
+        let id = server.start(&alice, json!({"exerciseId": exercise})).await;
+        server.shift_start(&id, shift).await;
+        let body = json!({"durationMinutes": 5, "outcome": "CONFIDENT", "reflection": "Good"});
+        let reply = server.complete(&alice, &id, body).await;
+        assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+        ids.push(id);
+    }
+    let running = server.start(&alice, json!({"exerciseId": exercise})).await;
+    let order = [&running, &ids[2], &ids[0], &ids[1]];
+    let before = server.list(&alice, SESSIONS).await;
+    let started = server.session(&alice, &running).await["startedAt"].clone();
+
+    server.pool.close().await;
+    let server = serve(server.files).await;
+    // The query string is ignored.
+    for uri in [
+        SESSIONS.to_owned(),
+        format!("{SESSIONS}?status=ALL"),
+        format!("{SESSIONS}?status=NOPE"),
+    ] {
+        let list = server.list(&alice, &uri).await;
+        let listed: Vec<_> = list.iter().map(|item| text(item, "id")).collect();
+        assert_eq!(listed.iter().collect::<Vec<_>>(), order, "{uri}");
+        assert_eq!(list[1..], before[1..], "{uri}");
+        assert_eq!(list[0]["status"], "STARTED");
+        assert_eq!(list[0]["title"], "Kata");
+        assert_eq!(list[0]["startedAt"], started);
+    }
+    let reply = server
+        .complete(&alice, &running, json!({"durationMinutes": 5}))
+        .await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    assert_eq!(server.events().await.len(), 4);
+}
+
+// S5, S14
+#[tokio::test]
+async fn another_users_sessions_behave_like_unknown_sessions() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let bob = server.second_user().await;
+    let a_competency = server.competency(&alice, "a-competency").await;
+    let b_competency = server.competency(&bob, "b-competency").await;
+    let a_exercise = server
+        .exercise(&alice, "a-exercise", &[&a_competency])
+        .await;
+
+    let body = json!({"durationMinutes": 5});
+    let completed = server
+        .start(&alice, json!({"exerciseId": a_exercise}))
+        .await;
+    let reply = server.complete(&alice, &completed, body.clone()).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    let abandoned = server.start(&alice, json!({})).await;
+    let reply = server.abandon(&alice, &abandoned).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    let running = server.start(&alice, json!({})).await;
+
+    assert!(server.list(&bob, SESSIONS).await.is_empty());
+    let before = server.session_rows().await;
+    for id in [&completed, &abandoned, &running, "0123456789abcdef"] {
+        let reply = server.complete(&bob, id, body.clone()).await;
+        assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+        let reply = server.abandon(&bob, id).await;
+        assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+    }
+    // Also when a valid id comes first: nothing of the request may remain.
+    for body in [
+        json!({"exerciseId": a_exercise}),
+        json!({"competencyIds": [a_competency]}),
+        json!({"competencyIds": [b_competency, a_competency]}),
+    ] {
+        let reply = server.post(&bob, SESSIONS, body).await;
+        assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+    }
+    assert_eq!(server.session_rows().await, before);
+
+    // Each user lists only their own.
+    let own = server.start(&bob, json!({})).await;
+    let list = server.list(&bob, SESSIONS).await;
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0]["id"], json!(own));
+    assert_eq!(server.list(&alice, SESSIONS).await.len(), 3);
+}
+
+// S15
+#[tokio::test]
+async fn session_requests_need_the_cookie_and_writes_the_csrf_token() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let id = server.start(&alice, json!({})).await;
+    let before = server.session_rows().await;
+
+    for (uri, body) in [
+        (SESSIONS.to_owned(), Some(json!({}))),
+        (
+            format!("{SESSIONS}/{id}/complete"),
+            Some(json!({"durationMinutes": 5})),
+        ),
+        (format!("{SESSIONS}/{id}/abandon"), None),
+    ] {
+        let reply = server.send(Method::POST, &uri, &[], body.clone()).await;
+        assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
+        for headers in [
+            vec![("cookie", alice.cookie.as_str())],
+            vec![("cookie", alice.cookie.as_str()), ("x-csrf-token", "wrong")],
+        ] {
+            let reply = server
+                .send(Method::POST, &uri, &headers, body.clone())
+                .await;
+            assert_error(&reply, StatusCode::FORBIDDEN, "csrf_failed");
+        }
+    }
+    let reply = server.send(Method::GET, SESSIONS, &[], None).await;
+    assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
+    assert_eq!(server.session_rows().await, before);
 }
