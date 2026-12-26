@@ -35,6 +35,8 @@ describe('removing a membership', () => {
           if (status === 404) members = [];
           return Response.json({ error: 'x' }, { status });
         }
+        if (String(input) === '/api/v1/graph')
+          return Response.json({ revision: 0, edges: [] });
         return Response.json(
           String(input).includes('/skills')
             ? [{ ...rust, competencyIds: members }]

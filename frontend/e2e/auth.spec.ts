@@ -122,4 +122,63 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
       ),
     ).toBeLessThanOrEqual(0);
   }
+
+  // CH-42 requirements 1, 3, 14, 15 and 16, at 375 px and with the keyboard only.
+  const blocked: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy'))
+      blocked.push(message.text());
+  });
+  await addCompetency.getByLabel('Name').fill('Ownership');
+  await addCompetency.getByRole('button', { name: 'Add competency' }).click();
+  const learnFirst = page.getByLabel('Learn first for Testing');
+  await expect(
+    learnFirst.getByRole('option', { name: 'Ownership' }),
+  ).toBeAttached();
+  await learnFirst.focus();
+  await page.keyboard.type('Own');
+  await expect(learnFirst.locator('option:checked')).toHaveText('Ownership');
+  await page.keyboard.press('Tab');
+  const recommended = page.getByLabel('Recommended level for Testing');
+  await expect(recommended).toBeFocused();
+  await page.keyboard.type('U');
+  await expect(recommended.locator('option:checked')).toHaveText(
+    'Understanding, any level',
+  );
+  await page.keyboard.press('Tab');
+  await expect(
+    page.getByRole('button', { name: 'Add prerequisite to Testing' }),
+  ).toBeFocused();
+  await page.keyboard.press('Enter');
+  const remove = page.getByRole('button', {
+    name: 'Remove Ownership as prerequisite of Testing',
+  });
+  await expect(remove).toBeVisible();
+
+  await page.reload();
+  await expect(remove).toBeVisible();
+  await expect(page.getByText('Leads to: Testing')).toBeVisible();
+
+  const graph = page.getByRole('region', { name: 'Prerequisite graph' });
+  await graph.getByRole('button', { name: 'Show graph' }).focus();
+  await page.keyboard.press('Enter');
+  for (const name of ['Ownership', 'Testing'])
+    await expect(graph.getByText(name, { exact: true })).toBeVisible();
+  await expect(graph.getByText('Understanding', { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+  expect(blocked).toEqual([]);
+
+  await remove.focus();
+  await page.keyboard.press('Enter');
+  await expect(remove).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { level: 3, name: 'Testing', exact: true }),
+  ).toBeFocused();
+  await expect(graph.getByText('No prerequisites yet.')).toBeVisible();
 });

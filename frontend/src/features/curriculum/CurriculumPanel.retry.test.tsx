@@ -41,7 +41,13 @@ describe('focus after a failed retry', () => {
     const mock = vi
       .fn<typeof fetch>()
       .mockImplementation(async (input) =>
-        Response.json(String(input).includes('/skills') ? [rust] : []),
+        Response.json(
+          String(input) === '/api/v1/graph'
+            ? { revision: 0, edges: [] }
+            : String(input).includes('/skills')
+              ? [rust]
+              : [],
+        ),
       );
     vi.stubGlobal('fetch', mock);
     render(<CurriculumPanel account={account} />);

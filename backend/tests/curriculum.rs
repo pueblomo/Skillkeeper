@@ -1,4 +1,5 @@
-//! Skills, competencies and memberships (spec requirements R1-R13).
+//! Skills, competencies and memberships (spec requirements R1-R13), and the
+//! prerequisites between competencies (CH-42, requirements P1-P13).
 
 use axum::{
     Router,
@@ -15,6 +16,7 @@ use tower::ServiceExt;
 const TOKEN: &str = "setup-token-for-tests-only";
 const SKILLS: &str = "/api/v1/skills";
 const COMPETENCIES: &str = "/api/v1/competencies";
+const GRAPH: &str = "/api/v1/graph";
 
 /// Generated per run, so no password is hard-coded.
 fn password() -> &'static str {
@@ -191,6 +193,39 @@ impl Server {
         self.write(user, Method::DELETE, &uri, None).await
     }
 
+    async fn graph(&self, user: &Login) -> Value {
+        let reply = self.get(user, GRAPH).await;
+        assert_eq!(reply.status, StatusCode::OK, "{}", reply.json);
+        assert_eq!(reply.cache, "no-store");
+        reply.json
+    }
+
+    /// Learn `prerequisite` before `competency`, without a dimension or level.
+    async fn require(
+        &self,
+        user: &Login,
+        competency: &str,
+        prerequisite: &str,
+        revision: i64,
+    ) -> Reply {
+        let body = json!({"prerequisiteId": prerequisite, "graphRevision": revision});
+        self.post(user, &prerequisites(competency), body).await
+    }
+
+    async fn unrequire(
+        &self,
+        user: &Login,
+        competency: &str,
+        prerequisite: &str,
+        revision: i64,
+    ) -> Reply {
+        let uri = format!(
+            "{}/{prerequisite}?revision={revision}",
+            prerequisites(competency)
+        );
+        self.write(user, Method::DELETE, &uri, None).await
+    }
+
     async fn list(&self, user: &Login, uri: &str) -> Vec<Value> {
         let reply = self.get(user, uri).await;
         assert_eq!(reply.status, StatusCode::OK, "{uri} {}", reply.json);
@@ -224,6 +259,11 @@ impl Server {
             "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(owner_id, skill_id, \
              competency_id, created_at) AS r FROM skill_memberships \
              ORDER BY skill_id, competency_id)",
+            "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(owner_id, \
+             competency_id, prerequisite_id, required_dimension, recommended_level, created_at) \
+             AS r FROM competency_prerequisites ORDER BY competency_id, prerequisite_id)",
+            "SELECT COALESCE(group_concat(r, ';'), '') FROM (SELECT json_array(owner_id, \
+             revision) AS r FROM curriculum_graphs ORDER BY owner_id)",
         ] {
             tables.push(
                 sqlx::query_scalar(sql)
@@ -248,6 +288,24 @@ fn text(value: &Value, key: &str) -> String {
         .as_str()
         .unwrap_or_else(|| panic!("`{key}` missing in {value}"))
         .to_owned()
+}
+
+fn prerequisites(competency: &str) -> String {
+    format!("{COMPETENCIES}/{competency}/prerequisites")
+}
+
+/// An edge as `GET /graph` shows it, without a dimension or level.
+fn edge(competency: &str, prerequisite: &str) -> Value {
+    json!({
+        "competencyId": competency,
+        "prerequisiteId": prerequisite,
+        "requiredDimension": null,
+        "recommendedLevel": null,
+    })
+}
+
+fn assert_done(reply: &Reply) {
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
 }
 
 fn assert_error(reply: &Reply, status: StatusCode, code: &str) {
@@ -755,4 +813,463 @@ async fn missing_fields_and_unknown_values_write_nothing() {
         }
     }
     assert_eq!(server.snapshot().await, before);
+}
+
+// P1, P2, P3, P4, P5
+#[tokio::test]
+async fn prerequisites_are_added_read_back_and_removed() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let [a, b, c, d] = [
+        server.competency(&alice, "a").await,
+        server.competency(&alice, "b").await,
+        server.competency(&alice, "c").await,
+        server.competency(&alice, "d").await,
+    ];
+    let competencies = server.snapshot().await[1].clone();
+    assert_eq!(
+        server.graph(&alice).await,
+        json!({"revision": 0, "edges": []})
+    );
+
+    assert_done(&server.require(&alice, &a, &b, 0).await);
+    assert_eq!(
+        server.graph(&alice).await,
+        json!({"revision": 1, "edges": [edge(&a, &b)]})
+    );
+
+    let mut level = edge(&a, &c);
+    level["requiredDimension"] = json!("UNDERSTANDING");
+    level["recommendedLevel"] = json!(5);
+    let mut dimension = edge(&a, &d);
+    dimension["requiredDimension"] = json!("APPLICATION");
+    for (revision, edge) in [(1, &level), (2, &dimension)] {
+        // Unset fields may be sent as null, too.
+        let body = json!({
+            "prerequisiteId": edge["prerequisiteId"],
+            "graphRevision": revision,
+            "requiredDimension": edge["requiredDimension"],
+            "recommendedLevel": edge["recommendedLevel"],
+        });
+        assert_done(&server.post(&alice, &prerequisites(&a), body).await);
+    }
+
+    // Oldest first.
+    for (time, prerequisite) in [(3, &b), (1, &c), (2, &d)] {
+        sqlx::query("UPDATE competency_prerequisites SET created_at = ? WHERE prerequisite_id = ?")
+            .bind(time)
+            .bind(prerequisite)
+            .execute(&server.pool)
+            .await
+            .expect("set time");
+    }
+    assert_eq!(
+        server.graph(&alice).await,
+        json!({"revision": 3, "edges": [level, dimension, edge(&a, &b)]})
+    );
+
+    assert_done(&server.unrequire(&alice, &a, &b, 3).await);
+    assert_eq!(
+        server.graph(&alice).await,
+        json!({"revision": 4, "edges": [level, dimension]})
+    );
+    assert_eq!(server.snapshot().await[1], competencies);
+}
+
+// P4: edges of the same second are ordered by both ids.
+#[tokio::test]
+async fn edges_of_the_same_time_are_ordered_by_ids() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let mut ids = Vec::new();
+    for name in ["a", "b", "c", "d"] {
+        ids.push(server.competency(&alice, name).await);
+    }
+    ids.sort();
+    let pairs = [(1, 3), (1, 2), (0, 3), (0, 1)];
+    for (revision, (competency, prerequisite)) in (0..).zip(pairs) {
+        let reply = server
+            .require(&alice, &ids[competency], &ids[prerequisite], revision)
+            .await;
+        assert_done(&reply);
+    }
+    sqlx::query("UPDATE competency_prerequisites SET created_at = 7")
+        .execute(&server.pool)
+        .await
+        .expect("same time");
+    let want = [(0, 1), (0, 3), (1, 2), (1, 3)]
+        .map(|(competency, prerequisite)| edge(&ids[competency], &ids[prerequisite]));
+    assert_eq!(server.graph(&alice).await["edges"], json!(want));
+}
+
+// P2, P6
+#[tokio::test]
+async fn malformed_prerequisite_edits_write_nothing() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let a = server.competency(&alice, "a").await;
+    let b = server.competency(&alice, "b").await;
+    let c = server.competency(&alice, "c").await;
+    assert_done(&server.require(&alice, &a, &b, 0).await);
+    let before = server.snapshot().await;
+
+    let unknown = "0123456789abcdef".to_owned();
+    for (dimension, level) in [
+        (json!("UNDERSTANDING"), json!(0)),
+        (json!("UNDERSTANDING"), json!(6)),
+        (json!("APPLICATION"), json!(-1)),
+        (Value::Null, json!(3)),
+    ] {
+        // The input is checked before the ids and the revision.
+        for (prerequisite, revision) in [(&c, 1), (&unknown, 1), (&c, 0)] {
+            let body = json!({
+                "prerequisiteId": prerequisite,
+                "graphRevision": revision,
+                "requiredDimension": dimension,
+                "recommendedLevel": level,
+            });
+            let reply = server.post(&alice, &prerequisites(&a), body).await;
+            assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_input");
+        }
+    }
+    let body = json!({"prerequisiteId": c, "graphRevision": 1, "recommendedLevel": 3});
+    let reply = server.post(&alice, &prerequisites(&a), body).await;
+    assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_input");
+
+    for body in [
+        json!({"prerequisiteId": c}),
+        json!({"graphRevision": 1}),
+        json!({"prerequisiteId": c, "graphRevision": "1"}),
+        json!({"prerequisiteId": c, "graphRevision": 1, "requiredDimension": "RETENTION"}),
+        json!({"prerequisiteId": c, "graphRevision": 1, "requiredDimension": "understanding"}),
+    ] {
+        let reply = server.post(&alice, &prerequisites(&a), body.clone()).await;
+        assert_eq!(reply.status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    }
+
+    for query in [
+        "",
+        "?",
+        "?revision",
+        "?revision=",
+        "?revision=x",
+        "?revision=1.0",
+        "?revision=1&x=1",
+        "?rev=1",
+    ] {
+        let uri = format!("{}/{b}{query}", prerequisites(&a));
+        let reply = server.write(&alice, Method::DELETE, &uri, None).await;
+        assert_error(&reply, StatusCode::BAD_REQUEST, "invalid_input");
+    }
+    assert_eq!(server.snapshot().await, before);
+}
+
+// P7
+#[tokio::test]
+async fn cycles_of_any_length_are_refused_across_skills_and_statuses() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let [a, b, c, d] = [
+        server.competency(&alice, "a").await,
+        server.competency(&alice, "b").await,
+        server.competency(&alice, "c").await,
+        server.competency(&alice, "d").await,
+    ];
+    // a and b are in different skills; c and d are in none.
+    for (name, competency) in [("one", &a), ("two", &b)] {
+        let skill = server.skill(&alice, name).await;
+        assert_done(&server.link(&alice, &skill, competency).await);
+    }
+
+    let empty = server.snapshot().await;
+    let reply = server.require(&alice, &a, &a, 0).await;
+    assert_error(&reply, StatusCode::CONFLICT, "cycle");
+    assert_eq!(server.snapshot().await, empty);
+
+    // a needs b, b needs c, c needs d.
+    for (revision, (competency, prerequisite)) in (0..).zip([(&a, &b), (&b, &c), (&c, &d)]) {
+        assert_done(
+            &server
+                .require(&alice, competency, prerequisite, revision)
+                .await,
+        );
+    }
+    let uri = format!("{COMPETENCIES}/{c}");
+    let reply = server
+        .put(&alice, &uri, competency_update("c", "ARCHIVED", 1))
+        .await;
+    assert_done(&reply);
+
+    let before = server.snapshot().await;
+    for (competency, prerequisite) in [
+        (&b, &a),
+        (&c, &a),
+        (&d, &a),
+        (&c, &b),
+        (&d, &b),
+        (&d, &c),
+        (&d, &d),
+    ] {
+        let reply = server.require(&alice, competency, prerequisite, 3).await;
+        assert_error(&reply, StatusCode::CONFLICT, "cycle");
+    }
+    assert_eq!(server.snapshot().await, before);
+
+    // Without the middle edge the way back is free.
+    assert_done(&server.unrequire(&alice, &b, &c, 3).await);
+    assert_done(&server.require(&alice, &d, &a, 4).await);
+}
+
+// P7: two ways to the same foundation are no cycle.
+#[tokio::test]
+async fn a_diamond_is_accepted() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let [a, b, c, d] = [
+        server.competency(&alice, "a").await,
+        server.competency(&alice, "b").await,
+        server.competency(&alice, "c").await,
+        server.competency(&alice, "d").await,
+    ];
+    let pairs = [(&b, &d), (&c, &d), (&a, &b), (&a, &c), (&a, &d)];
+    for (revision, (competency, prerequisite)) in (0..).zip(pairs) {
+        assert_done(
+            &server
+                .require(&alice, competency, prerequisite, revision)
+                .await,
+        );
+    }
+    let graph = server.graph(&alice).await;
+    assert_eq!(graph["revision"], 5);
+    assert_eq!(graph["edges"].as_array().expect("edges").len(), 5);
+}
+
+// P5, P6, P8, P9
+#[tokio::test]
+async fn duplicates_repeats_and_stale_edits_change_nothing() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let a = server.competency(&alice, "a").await;
+    let b = server.competency(&alice, "b").await;
+    let c = server.competency(&alice, "c").await;
+    let body = json!({
+        "prerequisiteId": b,
+        "graphRevision": 0,
+        "requiredDimension": "APPLICATION",
+        "recommendedLevel": 2,
+    });
+    assert_done(&server.post(&alice, &prerequisites(&a), body.clone()).await);
+    let before = server.snapshot().await;
+
+    // The same request again, then other values with the old and the current revision.
+    let reply = server.post(&alice, &prerequisites(&a), body).await;
+    assert_error(&reply, StatusCode::CONFLICT, "duplicate");
+    for revision in [0, 1] {
+        let reply = server.require(&alice, &a, &b, revision).await;
+        assert_error(&reply, StatusCode::CONFLICT, "duplicate");
+    }
+
+    for revision in [0, 2, 99] {
+        // Stale wins over a cycle: the client has to look at the new graph first.
+        for (competency, prerequisite) in [(&a, &c), (&b, &a), (&c, &c)] {
+            let reply = server
+                .require(&alice, competency, prerequisite, revision)
+                .await;
+            assert_error(&reply, StatusCode::CONFLICT, "conflict");
+        }
+        let reply = server.unrequire(&alice, &a, &b, revision).await;
+        assert_error(&reply, StatusCode::CONFLICT, "conflict");
+    }
+    assert_eq!(server.snapshot().await, before);
+
+    assert_done(&server.unrequire(&alice, &a, &b, 1).await);
+    let before = server.snapshot().await;
+    for revision in [1, 2] {
+        let reply = server.unrequire(&alice, &a, &b, revision).await;
+        assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+    }
+    assert_eq!(server.snapshot().await, before);
+    assert_eq!(
+        server.graph(&alice).await,
+        json!({"revision": 2, "edges": []})
+    );
+}
+
+// P11
+#[tokio::test]
+async fn of_two_simultaneous_edits_exactly_one_is_accepted() {
+    let server = server().await;
+    let alice = server.owner().await;
+    for round in 0..20 {
+        let a = server.competency(&alice, &format!("a{round}")).await;
+        let b = server.competency(&alice, &format!("b{round}")).await;
+        let (one, two) = tokio::join!(
+            server.require(&alice, &a, &b, round),
+            server.require(&alice, &b, &a, round),
+        );
+        let (loser, competency, prerequisite) = if one.status == StatusCode::NO_CONTENT {
+            (two, &b, &a)
+        } else {
+            assert_done(&two);
+            (one, &a, &b)
+        };
+        assert_error(&loser, StatusCode::CONFLICT, "conflict");
+
+        let graph = server.graph(&alice).await;
+        assert_eq!(graph["revision"], round + 1);
+        let stored = graph["edges"].as_array().expect("edges");
+        assert_eq!(i64::try_from(stored.len()), Ok(round + 1));
+        assert!(stored.contains(&edge(prerequisite, competency)), "{graph}");
+
+        // With the new revision the loser learns that it would close a cycle.
+        let reply = server
+            .require(&alice, competency, prerequisite, round + 1)
+            .await;
+        assert_error(&reply, StatusCode::CONFLICT, "cycle");
+    }
+}
+
+// P10
+#[tokio::test]
+async fn another_users_graph_is_neither_shown_nor_changed() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let bob = server.second_user().await;
+    let a_one = server.competency(&alice, "a-one").await;
+    let a_two = server.competency(&alice, "a-two").await;
+    let a_free = server.competency(&alice, "a-free").await;
+    let b_one = server.competency(&bob, "b-one").await;
+    let b_two = server.competency(&bob, "b-two").await;
+    assert_done(&server.require(&alice, &a_one, &a_two, 0).await);
+    assert_eq!(
+        server.graph(&bob).await,
+        json!({"revision": 0, "edges": []})
+    );
+
+    let before = server.snapshot().await;
+    let unknown = "0123456789abcdef".to_owned();
+    // A matching and a stale revision must look the same: never 409.
+    for revision in [0, 1, 7] {
+        for (competency, prerequisite) in [
+            (&a_one, &a_free),
+            (&a_one, &a_two),
+            (&a_two, &a_one),
+            (&a_one, &a_one),
+            (&a_one, &b_one),
+            (&b_one, &a_one),
+            (&unknown, &b_one),
+            (&b_one, &unknown),
+            (&unknown, &unknown),
+        ] {
+            let reply = server
+                .require(&bob, competency, prerequisite, revision)
+                .await;
+            assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+        }
+        for (competency, prerequisite) in [(&a_one, &a_two), (&b_one, &b_two), (&unknown, &a_two)] {
+            let reply = server
+                .unrequire(&bob, competency, prerequisite, revision)
+                .await;
+            assert_error(&reply, StatusCode::NOT_FOUND, "not_found");
+        }
+    }
+    assert_eq!(server.snapshot().await, before);
+
+    // Each user has their own revision.
+    assert_done(&server.require(&bob, &b_one, &b_two, 0).await);
+    assert_eq!(
+        server.graph(&bob).await,
+        json!({"revision": 1, "edges": [edge(&b_one, &b_two)]})
+    );
+    assert_eq!(
+        server.graph(&alice).await,
+        json!({"revision": 1, "edges": [edge(&a_one, &a_two)]})
+    );
+
+    // The database itself refuses a cross-user edge.
+    for owner in [&alice.user_id, &bob.user_id] {
+        for (competency, prerequisite) in [(&a_free, &b_one), (&b_one, &a_free)] {
+            let error = sqlx::query(
+                "INSERT INTO competency_prerequisites \
+                 (owner_id, competency_id, prerequisite_id, created_at) VALUES (?, ?, ?, 0)",
+            )
+            .bind(owner)
+            .bind(competency)
+            .bind(prerequisite)
+            .execute(&server.pool)
+            .await
+            .expect_err("cross-user edge accepted");
+            assert!(error.to_string().contains("FOREIGN KEY"), "{error}");
+        }
+    }
+}
+
+// P12
+#[tokio::test]
+async fn the_graph_needs_a_session_and_its_edits_the_csrf_token() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let a = server.competency(&alice, "a").await;
+    let b = server.competency(&alice, "b").await;
+    let c = server.competency(&alice, "c").await;
+    assert_done(&server.require(&alice, &a, &b, 0).await);
+    let before = server.snapshot().await;
+
+    let reply = server.send(Method::GET, GRAPH, &[], None).await;
+    assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
+    for (method, uri, body) in [
+        (
+            Method::POST,
+            prerequisites(&a),
+            Some(json!({"prerequisiteId": c, "graphRevision": 1})),
+        ),
+        (
+            Method::DELETE,
+            format!("{}/{b}?revision=1", prerequisites(&a)),
+            None,
+        ),
+    ] {
+        let reply = server.send(method.clone(), &uri, &[], body.clone()).await;
+        assert_error(&reply, StatusCode::UNAUTHORIZED, "unauthenticated");
+        for headers in [
+            vec![("cookie", alice.cookie.as_str())],
+            vec![("cookie", alice.cookie.as_str()), ("x-csrf-token", "wrong")],
+        ] {
+            let reply = server
+                .send(method.clone(), &uri, &headers, body.clone())
+                .await;
+            assert_error(&reply, StatusCode::FORBIDDEN, "csrf_failed");
+        }
+    }
+    assert_eq!(server.snapshot().await, before);
+}
+
+// P13, P17
+#[tokio::test]
+async fn prerequisites_survive_a_status_change_and_lock_nothing() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let a = server.competency(&alice, "a").await;
+    let b = server.competency(&alice, "b").await;
+    assert_done(&server.require(&alice, &a, &b, 0).await);
+    let graph = server.graph(&alice).await;
+    for id in [&a, &b] {
+        for (revision, status) in [(1, "PAUSED"), (2, "ARCHIVED"), (3, "ACTIVE")] {
+            let uri = format!("{COMPETENCIES}/{id}");
+            let body = competency_update("renamed", status, revision);
+            assert_done(&server.put(&alice, &uri, body).await);
+            assert_eq!(server.graph(&alice).await, graph);
+        }
+    }
+
+    let skill = server.skill(&alice, "Rust").await;
+    assert_done(&server.link(&alice, &skill, &a).await);
+    let body = json!({
+        "title": "Kata",
+        "mode": "PRACTICE",
+        "durationMinutes": 25,
+        "competencyIds": [a],
+    });
+    server.create(&alice, "/api/v1/exercises", body).await;
+    assert_eq!(server.graph(&alice).await, graph);
 }

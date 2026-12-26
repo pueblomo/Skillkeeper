@@ -32,6 +32,8 @@ describe('stale lists', () => {
           members = [];
           return Response.json({ error: 'not_found' }, { status: 404 });
         }
+        if (String(input) === '/api/v1/graph')
+          return Response.json({ revision: 0, edges: [] });
         return Response.json(
           String(input).includes('/skills')
             ? [{ ...rust, competencyIds: members }]
@@ -54,9 +56,11 @@ describe('stale lists', () => {
         .fn<typeof fetch>()
         .mockImplementation(async (input) =>
           Response.json(
-            String(input).includes('/skills')
-              ? [{ ...rust, competencyIds: [] }]
-              : [{ ...testing, status: 'PAUSED' }],
+            String(input) === '/api/v1/graph'
+              ? { revision: 0, edges: [] }
+              : String(input).includes('/skills')
+                ? [{ ...rust, competencyIds: [] }]
+                : [{ ...testing, status: 'PAUSED' }],
           ),
         ),
     );

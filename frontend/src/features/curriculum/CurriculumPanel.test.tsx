@@ -93,6 +93,8 @@ function server(skills: Skill[] = [], competencies: Competency[] = []) {
         return Response.json(state.skills);
       if (url === '/api/v1/competencies?status=ALL')
         return Response.json(state.competencies);
+      if (url === '/api/v1/graph')
+        return Response.json({ revision: 0, edges: [] });
       throw new Error(`unexpected request: ${url}`);
     }
     const body: Record<string, unknown> = init?.body

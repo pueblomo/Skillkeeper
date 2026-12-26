@@ -36,6 +36,8 @@ function stubServer(signedIn: boolean) {
         });
         return Response.json({ id: 'c1' }, { status: 201 });
       }
+      if (url === '/api/v1/graph')
+        return Response.json({ revision: 0, edges: [] });
       return Response.json(
         url.startsWith('/api/v1/competencies') ? competencies : [],
       );
