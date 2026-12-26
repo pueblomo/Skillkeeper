@@ -1,4 +1,4 @@
-RUN: 186
+RUN: 187
 
 # Skills and competencies — design
 
@@ -10,6 +10,8 @@ RUN: 186
 - The panel adds no `role="status"`.
 
 ## Interaction and states
+One signed-in panel with no routing. The subsections give the journeys, states, focus, keyboard and responsive rules.
+
 ### User flows
 No router. Every flow starts signed in, with the panel under the Account card.
 - **Start:** "New skill" → Add skill. "New competency" → Add competency. It starts Unassigned.
@@ -92,6 +94,8 @@ No router. Every flow starts signed in, with the panel under the Account card.
 - The client validates API responses as `unknown` before use, and renders user text as text only.
 
 ## Design contract
+Reuse the existing cards, fields, buttons and tokens. The only new variant is `.button-quiet`.
+
 
 ### Structure
 `CurriculumPanel.tsx`:
