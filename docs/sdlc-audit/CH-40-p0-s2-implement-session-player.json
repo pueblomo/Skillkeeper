@@ -1,0 +1,280 @@
+{
+  "avoided_rounds": 0,
+  "dropped_findings": 0,
+  "escaped": null,
+  "failed_checks": [],
+  "human_comments": 2,
+  "id": "CH-40-p0-s2-implement-session-player",
+  "outcome": null,
+  "proof_recovery": [],
+  "providers": [
+    "claude"
+  ],
+  "questions": 1,
+  "rejection_reasons": null,
+  "rejections": 0,
+  "runs": [
+    {
+      "cycle": 0,
+      "ms": 235000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "planner": {
+          "cache_read": 638369,
+          "cache_write": 135173,
+          "input": 16,
+          "output": 27884,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 590000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 1260194,
+          "cache_write": 132447,
+          "input": 24,
+          "output": 48538,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": "red: an_ended_session_accepts_only_the_same_request_again, a_refused_completion_leaves_the_session_running, a_session_keeps_the_exercise_as_it_was_at_the_start, a_refused_start_writes_nothing, completing_stores_the_result_and_one_event, elapsed_time_follows_the_stored_start_and_is_never_negative, another_users_sessions_behave_like_unknown_sessions, session_requests_need_the_cookie_and_writes_the_csrf_token, sessions_survive_a_restart_and_are_listed_newest_first, starts_free_practice_with_defaults_and_with_mode_and_competencies, two_completions_at_the_same_time_write_one_event, two_starts_at_the_same_time_leave_one_session, only_one_session_runs_per_user, src/features/practice/ExercisePanel.start.test.tsx > starts the exercise whose button is pressed, src/features/practice/ExercisePanel.start.test.tsx > offers no start for an archived exercise, src/features/practice/ExercisePanel.start.test.tsx > disables every start while none is possible, src/features/practice/ExercisePanel.start.test.tsx > disables every start while an exercise is being saved, src/features/practice/ExercisePanel.start.test.tsx > shows a failed start at its exercise, src/App.sessions.test.tsx > starts an exercise, finishes it and shows it in the history, src/App.sessions.test.tsx > shows a failed start next to the exercise, src/App.sessions.test.tsx > places the card between competencies and exercises, only when signed in",
+      "ms": 19000,
+      "provider": "claude",
+      "red": true,
+      "result": "FAIL",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 146000,
+      "provider": "claude",
+      "result": "READY",
+      "role": "designer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer": {
+          "cache_read": 586030,
+          "cache_write": 87736,
+          "input": 20,
+          "output": 15492,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 314000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 1312421,
+          "cache_write": 138096,
+          "input": 26,
+          "output": 32804,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 44000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 120000,
+      "provider": "claude",
+      "result": "[0,0,1,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 918486,
+          "cache_write": 108375,
+          "input": 24,
+          "output": 11469,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 74000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 521311,
+          "cache_write": 65298,
+          "input": 16,
+          "output": 6705,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 44000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 130000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 761736,
+          "cache_write": 69739,
+          "input": 22,
+          "output": 7181,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 114000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 669063,
+          "cache_write": 125092,
+          "input": 16,
+          "output": 8786,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 46000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 313937,
+          "cache_write": 47929,
+          "input": 12,
+          "output": 4014,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 47000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 4,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 95000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 422727,
+          "cache_write": 65472,
+          "input": 14,
+          "output": 5849,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 90000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 377994,
+          "cache_write": 82202,
+          "input": 12,
+          "output": 5437,
+          "runs": 1
+        }
+      }
+    }
+  ],
+  "stops": [
+    "risk-approval"
+  ],
+  "tester_rounds": 1,
+  "verify_fails": 0,
+  "version": 4
+}

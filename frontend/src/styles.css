@@ -146,7 +146,7 @@ button {
 button:disabled {
   background: var(--border);
   color: var(--text);
-  cursor: wait;
+  cursor: default;
 }
 .auth-card {
   margin-top: 1.5rem;
@@ -284,13 +284,26 @@ summary .status-detail {
 .item-list details {
   margin-bottom: 0.5rem;
 }
-.item-list dl {
+dl {
   margin: 0.75rem 0 0;
 }
-.item-list dt {
+dt {
   font-weight: 600;
 }
-.item-list dd {
+dd {
   margin: 0 0 0.75rem;
   white-space: pre-wrap;
+}
+.timer {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.history {
+  margin-top: 1rem;
+}
+.history > summary {
+  padding-block: 0.6rem;
 }

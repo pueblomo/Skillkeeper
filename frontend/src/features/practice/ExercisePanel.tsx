@@ -18,6 +18,8 @@ import {
   TextField,
 } from '../../shared/ui/form';
 import { usePanel } from '../../shared/ui/usePanel';
+import { CompetencyPicker, exerciseParts, Parts, unknownLinks } from './parts';
+import type { SessionStart } from './SessionPanel';
 
 const messages: Record<number, string> = {
   0: 'Could not reach the server.',
@@ -139,12 +141,6 @@ function FilterBar({
   );
 }
 
-/** Linked ids without a loaded competency, such as one added in another tab. */
-const unknownLinks = (exercise: Exercise, competencies: Competency[]) =>
-  exercise.competencyIds.filter(
-    (id) => !competencies.some((competency) => competency.id === id),
-  );
-
 function ExerciseDetail({
   exercise,
   competencies,
@@ -152,17 +148,6 @@ function ExerciseDetail({
   exercise: Exercise;
   competencies: Competency[];
 }) {
-  const linked = competencies
-    .filter(({ id }) => exercise.competencyIds.includes(id))
-    .map(({ name, status }) => name + suffix(status));
-  const unknown = unknownLinks(exercise, competencies).length;
-  if (unknown) linked.push(`${unknown} not loaded, reload the page`);
-  const parts = [
-    ['Instructions', exercise.instructions],
-    ['Materials', exercise.materials],
-    ['Success criteria', exercise.successCriteria],
-    ['Competencies', linked.join(', ') || 'No linked competencies.'],
-  ] as const;
   return (
     <details>
       <summary>
@@ -172,17 +157,7 @@ function ExerciseDetail({
           {sentence(exercise.difficulty)}
         </span>
       </summary>
-      <dl>
-        {parts.map(
-          ([name, content]) =>
-            content && (
-              <div key={name}>
-                <dt>{name}</dt>
-                <dd>{content}</dd>
-              </div>
-            ),
-        )}
-      </dl>
+      <Parts parts={exerciseParts(exercise, competencies)} />
     </details>
   );
 }
@@ -205,19 +180,13 @@ function ExerciseForm({
 }) {
   const heading = useId();
   const duration = useId();
-  const linked = exercise?.competencyIds ?? [];
-  // Stay offered when archived meanwhile, so a save cannot drop an unsaved tick.
-  const [touched, setTouched] = useState<string[]>([]);
-  const offered = competencies.filter(
-    ({ id, status }) =>
-      status !== 'ARCHIVED' || linked.includes(id) || touched.includes(id),
-  );
+  const [resets, setResets] = useState(0);
   return (
     <form
       className={exercise ? undefined : 'new-item'}
       aria-labelledby={heading}
       onSubmit={onSubmit}
-      onReset={() => setTouched([])}
+      onReset={() => setResets((count) => count + 1)}
     >
       <h3 id={heading}>{exercise ? 'Edit' : 'New'} exercise</h3>
       <TextField
@@ -269,29 +238,11 @@ function ExerciseForm({
         defaultValue={exercise?.successCriteria}
         multiline
       />
-      <fieldset>
-        <legend>Competencies</legend>
-        {offered.map(({ id, name, status }) => (
-          <label key={id} className="check">
-            <input
-              type="checkbox"
-              name="competencyIds"
-              value={id}
-              defaultChecked={linked.includes(id)}
-              onChange={() => setTouched((ids) => [...ids, id])}
-            />
-            <span>
-              {name}
-              {suffix(status)}
-            </span>
-          </label>
-        ))}
-        {offered.length === 0 && (
-          <p className="status-detail">
-            No competencies yet. Add one above to link it.
-          </p>
-        )}
-      </fieldset>
+      <CompetencyPicker
+        key={resets}
+        competencies={competencies}
+        linked={exercise?.competencyIds ?? []}
+      />
       {exercise && (
         <Choice
           label="Status"
@@ -337,9 +288,11 @@ function fieldsOf(form: HTMLFormElement, kept: string[] = []) {
 export function ExercisePanel({
   account,
   competencies,
+  session,
 }: {
   account: Account;
   competencies: Competency[];
+  session?: SessionStart;
 }) {
   const [filters, setFilters] = useState(noFilters);
   // The exercise as it was when Edit was pressed, so a stale form cannot overwrite.
@@ -374,7 +327,10 @@ export function ExercisePanel({
   function update(event: FormEvent<HTMLFormElement>, exercise: Exercise) {
     event.preventDefault();
     const fields = {
-      ...fieldsOf(event.currentTarget, unknownLinks(exercise, competencies)),
+      ...fieldsOf(
+        event.currentTarget,
+        unknownLinks(exercise.competencyIds, competencies),
+      ),
       revision: exercise.revision,
     };
     void write(
@@ -452,16 +408,32 @@ export function ExercisePanel({
                         exercise={exercise}
                         competencies={competencies}
                       />
-                      <button
-                        type="button"
-                        id={`${prefix}-edit-${exercise.id}`}
-                        className="button-quiet"
-                        aria-label={`Edit ${exercise.title}`}
-                        disabled={pending}
-                        onClick={() => open(exercise)}
-                      >
-                        Edit
-                      </button>
+                      <Alert
+                        error={session?.error ?? null}
+                        at={`start-${exercise.id}`}
+                      />
+                      <div className="actions">
+                        {session && exercise.status === 'ACTIVE' && (
+                          <button
+                            type="button"
+                            aria-label={`Start ${exercise.title}`}
+                            disabled={pending || !session.start}
+                            onClick={() => session.start?.(exercise.id)}
+                          >
+                            Start
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          id={`${prefix}-edit-${exercise.id}`}
+                          className="button-quiet"
+                          aria-label={`Edit ${exercise.title}`}
+                          disabled={pending}
+                          onClick={() => open(exercise)}
+                        >
+                          Edit
+                        </button>
+                      </div>
                     </>
                   )}
                 </li>
