@@ -275,7 +275,7 @@ export function CurriculumPanel({ account }: { account: Account }) {
     } catch (failure) {
       const status = failure instanceof ApiFailure ? failure.status : -1;
       setError({ at, message: messageFor(status, at) });
-      if (status === 409) await load();
+      if (status === 409 || status === 404) await load();
     }
     focusNext.current = () =>
       pressed?.isConnected
@@ -435,6 +435,7 @@ export function CurriculumPanel({ account }: { account: Account }) {
                 {linkable.map((competency) => (
                   <option key={competency.id} value={competency.id}>
                     {competency.name}
+                    {suffix(competency.status)}
                   </option>
                 ))}
               </select>
