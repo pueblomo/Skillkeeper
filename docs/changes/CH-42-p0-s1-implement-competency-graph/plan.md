@@ -30,6 +30,7 @@ UI/UX: required
 - `frontend/src/features/curriculum/flow.d.ts` (new) — its types, only what we use
 - `frontend/src/styles.css` — graph size and colours
 - `frontend/src/features/curriculum/CurriculumPanel.prerequisites.test.tsx` (new) — list editing
+- `frontend/src/features/curriculum/CurriculumPanel.graph.test.tsx` (new) — the list works when the graph cannot be loaded
 - `frontend/src/features/curriculum/PrerequisiteGraph.test.tsx` (new) — layout and rendering
 - `frontend/src/features/curriculum/CurriculumPanel.test.tsx` — mock answers `/graph`
 - `frontend/src/features/curriculum/CurriculumPanel.retry.test.tsx` — mock answers `/graph`
@@ -134,7 +135,8 @@ Frontend
    - Load the graph with `lazy(() => import('./PrerequisiteGraph'))` inside `Suspense`. Catch a failed import and render `role="alert"` "Could not load the graph. The list above has the same information." Without the catch, a failed chunk load blanks the whole page.
 9. **`PrerequisiteGraph.tsx`** (default export; props `competencies`, `edges`).
    - One node per competency that has an edge, any status, labelled with name and suffix.
-   - `layers(edges)`: a named, pure export giving each id its row, which is one more than its deepest prerequisite. Loop at most once per node, so bad data cannot hang the page.
+   - `layers(edges)`: a named, pure export giving each id its row, which is one more than its deepest prerequisite. It returns a `Map<string, number>`; rows start at 0. Loop at most once per node, so bad data cannot hang the page.
+   - Leave React Flow's own edge label ("Edge from {source id} to {target id}") in place. The tests read the arrow's direction from it.
    - Fixed node width, height and `handles`. React Flow then needs no measuring, and edges also render in jsdom.
    - `flow.js` holds `export { Controls, ReactFlow } from '@xyflow/react';`. `flow.d.ts` types only the props used. Import `@xyflow/react/dist/style.css`.
    - Read-only: dragging, connecting, selecting and node/edge focus are off. The zoom buttons stay. Set `preventScrolling={false}` and `zoomOnScroll={false}` so the page still scrolls.
@@ -179,3 +181,4 @@ Frontend
 - [x] React Flow's own type files fail this repo's strict type check, in every version tried. May we use a small hand-written type file for the parts we use, instead of switching on `skipLibCheck` in `tsconfig.json`? Default: yes, hand-written types; no gate config changes. → yes, hand-written types; no gate config changes (confirmed by the human)
 - [x] Which dimensions can a prerequisite recommend? Default: Understanding and Application, with levels 1–5 only together with a dimension. Retention is left out because it comes from review history. → Understanding and Application, with levels 1–5 only together with a dimension. Retention is left out because it comes from review history (default)
 - [x] The change will exceed the 800-line diff limit; the lockfile alone adds about 250 lines and most of the rest is tests. Split it? Default: no, one change. → no, one change (confirmed by the human)
+- [x] May the change add migration `0004_prerequisites.sql` and the pinned dependency `@xyflow/react` 13.1.0 with its lockfile changes, and extend `frontend/e2e/auth.spec.ts`? → yes, all three approved. Migrations 0001 to 0003 and all gate configs stay untouched. Go ahead with the plan as written.
