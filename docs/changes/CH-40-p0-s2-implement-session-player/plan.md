@@ -29,6 +29,7 @@ UI/UX: required
 - `frontend/src/features/practice/SessionPanel.test.tsx` (new) — its tests
 - `frontend/src/features/practice/ExercisePanel.tsx` — uses `parts.tsx`; Start button
 - `frontend/src/features/practice/ExercisePanel.start.test.tsx` (new) — the Start button
+- `frontend/src/features/practice/SessionPanel.states.test.tsx` (new) — builder's tests: alerts whose place is gone, focus after an exercise start
 - `frontend/src/App.tsx` — puts `SessionPanel` around `ExercisePanel`
 - `frontend/src/App.sessions.test.tsx` (new) — start from an exercise through the whole page
 - `frontend/src/styles.css` — `dl` styles also outside lists, timer
@@ -96,7 +97,7 @@ UI/UX: required
 8. **`ExercisePanel`** gets optional `session?: { start?: (exerciseId: string) => void; error: Failure }`.
    - With `session` given, each active exercise has a solid button "Start" with `aria-label="Start {title}"`, before Edit and outside `<details>`. It is disabled while `start` is missing or a write is pending. Archived exercises have none. Without `session` there are no Start buttons.
    - `<Alert at={`start-${id}`}>` shows a failed start next to that button.
-9. **`SessionPanel({ account, competencies, children })`.** `children: (session) => ReactNode`, rendered after the section in every state, so exercises stay usable if sessions fail to load. Pass `start` only when sessions are loaded, none is running and no write is pending. Texts below are the contract for tests.
+9. **`SessionPanel({ account, competencies, children })`.** `children: (session) => ReactNode`, rendered after the section in every state, so exercises stay usable if sessions fail to load. Pass `start` only when sessions are loaded, none is running, no finish form is open and no write is pending. Texts below are the contract for tests.
    - Heading "Practice session" (h2, `tabIndex={-1}`), section labelled by it.
    - Loading: "Loading your sessions…". Load failure: alert "Could not load your sessions." and button "Retry loading sessions". Never `role="status"` (e2e relies on one). No label may contain "Show" (e2e looks that up by substring).
    - **Nothing running:** form "Free practice": Mode (starts at Practice), `CompetencyPicker`, button "Start free practice".
@@ -125,6 +126,12 @@ UI/UX: required
     - focus (builder: confirm it can fail first)
 13. **`e2e/auth.spec.ts`** (CI only), before Kata one is archived at line 97: start it, see the "Practice session" heading focused, reload, see it still running, finish with a result, see it in the history. After the archive step, check that the history entry still has the instructions. Scope lookups to the "Practice session" region.
 14. **README** status line: add practice sessions.
+
+## Decided while building
+- `api.rs` also shares `update_status` (`Update` to status code), so exercises and sessions use one mapping.
+- `parts.tsx` also exports `exerciseParts` and `unknownLinks`: both cards list the same four texts.
+- `usePanel` also moves focus away from a disabled button that still holds it. Some browsers keep it there, so the heading would never get it.
+- No Start while the finish form is open, even if the session ended elsewhere. Otherwise the form of the old session would hide the new one.
 
 ## Risks
 - Moving code out of `ExercisePanel` and changing `usePanel` and `form.tsx` can break shipped cards. Their existing tests must pass unedited.
