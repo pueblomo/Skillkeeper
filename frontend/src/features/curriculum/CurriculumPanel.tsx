@@ -1,11 +1,4 @@
-import {
-  type FormEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import type { Account } from '../../shared/api/auth';
 import {
   type Collection,
@@ -15,16 +8,21 @@ import {
   listCompetencies,
   listSkills,
   priorities,
-  save,
   type Skill,
   type Status,
   statuses,
   unlink,
 } from '../../shared/api/curriculum';
-import { ApiFailure } from '../../shared/api/http';
-
-/** `at` names the form or control the message belongs to. */
-type Failure = { at: string; message: string } | null;
+import { ApiFailure, save } from '../../shared/api/http';
+import {
+  Alert,
+  Choice,
+  type Failure,
+  sentence,
+  suffix,
+  TextField,
+} from '../../shared/ui/form';
+import { usePanel } from '../../shared/ui/usePanel';
 
 const messages: Record<number, string> = {
   0: 'Could not reach the server.',
@@ -38,71 +36,6 @@ function messageFor(status: number, at: string): string {
       ? 'Already linked.'
       : 'Changed elsewhere. Cancel and edit again.';
   return messages[status] ?? 'Something went wrong. Try again.';
-}
-
-const sentence = (value: string) =>
-  value.charAt(0) + value.slice(1).toLowerCase();
-
-const suffix = (status: Status) =>
-  status === 'ACTIVE' ? '' : ` (${status.toLowerCase()})`;
-
-function Alert({ error, at }: { error: Failure; at: string }) {
-  if (error?.at !== at) return null;
-  return (
-    <p className="form-error" role="alert">
-      {error.message}
-    </p>
-  );
-}
-
-function TextField({
-  label,
-  multiline,
-  ...field
-}: {
-  label: string;
-  name: string;
-  defaultValue: string | undefined;
-  multiline?: boolean;
-  required?: boolean;
-  autoFocus?: boolean;
-}) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {multiline ? (
-        <textarea id={id} rows={3} {...field} />
-      ) : (
-        <input id={id} type="text" {...field} />
-      )}
-    </div>
-  );
-}
-
-function Choice({
-  label,
-  options,
-  ...select
-}: {
-  label: string;
-  name: string;
-  options: readonly string[];
-  defaultValue: string;
-}) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} {...select}>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {sentence(option)}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
 }
 
 /** Creates an item, or edits `item`. Field names are the API's. */
@@ -201,88 +134,42 @@ function ItemForm({
   );
 }
 
-type Data = { skills: Skill[]; competencies: Competency[] };
+async function fetchAll(signal?: AbortSignal) {
+  const [skills, competencies] = await Promise.all([
+    listSkills(signal),
+    listCompetencies(signal),
+  ]);
+  return { skills, competencies };
+}
+
 /** The items as they were when Edit was pressed, so a stale form cannot overwrite. */
 type Editing = { skill: Skill | null; competency: Competency | null };
 
-export function CurriculumPanel({ account }: { account: Account }) {
-  const [data, setData] = useState<Data | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+export function CurriculumPanel({
+  account,
+  children,
+}: {
+  account: Account;
+  /** Rendered last, once loaded, with every competency whatever its status. */
+  children?: (competencies: Competency[]) => ReactNode;
+}) {
   const [view, setView] = useState<Status>('ACTIVE');
   const [editing, setEditing] = useState<Editing>({
     skill: null,
     competency: null,
   });
-  const [error, setError] = useState<Failure>(null);
-  const [pending, setPending] = useState(false);
-  const prefix = useId();
-  // Where focus goes once the next render shows it.
-  const focusNext = useRef<(() => HTMLElement | null) | null>(null);
-  const byId = (name: string) => document.getElementById(`${prefix}-${name}`);
-
-  const load = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const [skills, competencies] = await Promise.all([
-        listSkills(signal),
-        listCompetencies(signal),
-      ]);
-      if (signal?.aborted) return;
-      setData({ skills, competencies });
-      setLoadFailed(false);
-    } catch {
-      if (!signal?.aborted) setLoadFailed(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-
-  useEffect(() => {
-    const target = focusNext.current;
-    if (pending || !target) return;
-    focusNext.current = null;
-    // Never taken from somewhere the user has moved to.
-    if (document.activeElement === document.body) target()?.focus();
-  });
-
-  async function retry() {
-    setPending(true);
-    setLoadFailed(false);
-    await load();
-    // The new Retry button if it failed again, else the first heading.
-    focusNext.current = () => byId('retry') ?? byId('skills');
-    setPending(false);
-  }
-
-  /** `fallback` names where focus goes if the pressed button is gone afterwards. */
-  async function write(
-    at: string,
-    action: () => Promise<void>,
-    done: () => void,
-    ...fallback: string[]
-  ) {
-    const active = document.activeElement;
-    const pressed = active instanceof HTMLButtonElement ? active : null;
-    setPending(true);
-    setError(null);
-    try {
-      await action();
-      await load();
-      done();
-    } catch (failure) {
-      const status = failure instanceof ApiFailure ? failure.status : -1;
-      setError({ at, message: messageFor(status, at) });
-      if (status === 409 || status === 404) await load();
-    }
-    focusNext.current = () =>
-      pressed?.isConnected
-        ? pressed
-        : (fallback.map(byId).find((found) => found !== null) ?? null);
-    setPending(false);
-  }
+  const {
+    data,
+    loadFailed,
+    error,
+    clearError,
+    pending,
+    prefix,
+    byId,
+    focusAfter,
+    write,
+    retry,
+  } = usePanel(fetchAll, messageFor);
 
   function create(collection: Collection, kind: 'skill' | 'competency') {
     return (event: FormEvent<HTMLFormElement>) => {
@@ -322,12 +209,12 @@ export function CurriculumPanel({ account }: { account: Account }) {
   }
 
   function open(change: Partial<Editing>) {
-    setError(null);
+    clearError();
     setEditing((previous) => ({ ...previous, ...change }));
   }
 
   function close(kind: keyof Editing, id: string, collection: Collection) {
-    focusNext.current = () => byId(`edit-${id}`) ?? byId(collection);
+    focusAfter(() => byId(`edit-${id}`) ?? byId(collection));
     open({ [kind]: null });
   }
 
@@ -340,7 +227,7 @@ export function CurriculumPanel({ account }: { account: Account }) {
         type="button"
         id={`${prefix}-retry`}
         disabled={pending}
-        onClick={() => void retry()}
+        onClick={() => void retry('skills')}
       >
         Retry loading
       </button>
@@ -603,6 +490,7 @@ export function CurriculumPanel({ account }: { account: Account }) {
           onSubmit={create('competencies', 'competency')}
         />
       </section>
+      {children?.(competencies)}
     </div>
   );
 }

@@ -4,7 +4,8 @@ use super::{
 };
 use crate::{
     identity::Owner,
-    web::{ApiError, now, random_hex},
+    text,
+    web::{ApiError, Created, INVALID, NOT_FOUND, now, random_hex},
 };
 use axum::{
     Extension, Json, Router,
@@ -12,13 +13,11 @@ use axum::{
     http::StatusCode,
     routing::{delete, get, post, put},
 };
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use sqlx::SqlitePool;
 
 /// Two texts of 2000 characters can exceed the identity limit.
 const BODY_BYTES: usize = 64 * 1024;
-const INVALID: ApiError = ApiError(StatusCode::BAD_REQUEST, "invalid_input");
-const NOT_FOUND: ApiError = ApiError(StatusCode::NOT_FOUND, "not_found");
 
 type Db = State<SqlitePool>;
 type User = Extension<Owner>;
@@ -34,11 +33,6 @@ pub(crate) fn router(pool: SqlitePool) -> Router {
         .route("/competencies/{id}", put(update_competency))
         .layer(DefaultBodyLimit::max(BODY_BYTES))
         .with_state(pool)
-}
-
-#[derive(Serialize)]
-struct Created {
-    id: String,
 }
 
 #[derive(Deserialize)]
@@ -89,11 +83,11 @@ fn skill_fields<'a>(
     target_description: &'a str,
     priority: Priority,
 ) -> Result<SkillFields<'a>, ApiError> {
-    if !domain::valid_text(description) || !domain::valid_text(target_description) {
+    if !text::valid_text(description) || !text::valid_text(target_description) {
         return Err(INVALID);
     }
     Ok(SkillFields {
-        name: domain::name(name).ok_or(INVALID)?,
+        name: text::name(name).ok_or(INVALID)?,
         description,
         target_description,
         priority: priority.as_str(),
@@ -105,11 +99,11 @@ fn competency_fields<'a>(
     description: &'a str,
     kind: CompetencyType,
 ) -> Result<CompetencyFields<'a>, ApiError> {
-    if !domain::valid_text(description) {
+    if !text::valid_text(description) {
         return Err(INVALID);
     }
     Ok(CompetencyFields {
-        name: domain::name(name).ok_or(INVALID)?,
+        name: text::name(name).ok_or(INVALID)?,
         description,
         kind: kind.as_str(),
     })
