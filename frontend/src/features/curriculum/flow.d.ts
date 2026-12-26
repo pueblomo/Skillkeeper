@@ -74,6 +74,7 @@ export const ReactFlow: ComponentType<{
   fitViewOptions: FitView;
   minZoom: number;
   maxZoom: number;
+  onMove: (event: unknown, viewport: { zoom: number }) => void;
   nodesDraggable: boolean;
   nodesConnectable: boolean;
   nodesFocusable: boolean;

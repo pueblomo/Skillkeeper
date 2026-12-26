@@ -344,8 +344,15 @@ dd {
 .graph .react-flow__edge-text {
   font-size: 0.75rem;
 }
+/* Room for the focus ring, which .graph would clip. */
+.graph .react-flow__attribution {
+  padding: 5px;
+}
 .graph .react-flow__attribution a {
   color: var(--muted);
+}
+.graph .react-flow__attribution a:focus-visible {
+  outline-offset: 1px;
 }
 .graph .react-flow__controls {
   gap: 0.25rem;

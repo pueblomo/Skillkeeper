@@ -15,6 +15,10 @@ const width = 144;
 const height = 56;
 const columnPitch = 168;
 const rowPitch = 152;
+/** Distances of an arrow's label below its source, best first. */
+const labelOffsets = [32, 52, 72, 12];
+/** More than the longest label, "Understanding, level 5", needs. */
+const labelSize = { width: 144, height: 20 };
 
 /** The top is reserved for the controls. */
 const wholeGraph = {
@@ -23,6 +27,22 @@ const wholeGraph = {
 } as const;
 /** Readable names matter more at first than seeing everything. */
 const firstView = { ...wholeGraph, minZoom: 0.8 };
+
+const zoomLimits = { minZoom: 0.2, maxZoom: 1.5 };
+
+/** A zoom button is disabled at its limit and would drop the focus. Fit View never is. */
+function keepFocus(_: unknown, { zoom }: { zoom: number }) {
+  const { activeElement } = document;
+  if (
+    (zoom >= zoomLimits.maxZoom &&
+      activeElement?.matches('.react-flow__controls-zoomin')) ||
+    (zoom <= zoomLimits.minZoom &&
+      activeElement?.matches('.react-flow__controls-zoomout'))
+  )
+    activeElement.parentElement
+      ?.querySelector<HTMLElement>('.react-flow__controls-fitview')
+      ?.focus();
+}
 
 /** The row of each competency: one below its deepest prerequisite. */
 export function layers(edges: Prerequisite[]): Map<string, number> {
@@ -86,18 +106,16 @@ export default function PrerequisiteGraph({
   // reduce skips empty rows, which only a cycle could leave.
   const widest = byRow.reduce((most, row) => Math.max(most, row.length), 0);
 
-  const columns = new Map<string, number>();
+  const lefts = new Map<string, number>();
   const nodes = byRow.flatMap((members, row) =>
     members.map((competency, index): FlowNode => {
       const column = Math.floor((widest - members.length) / 2) + index;
-      columns.set(competency.id, column);
+      // Odd rows are shifted, so an arrow that skips one row passes between its nodes.
+      const x = column * columnPitch + (row % 2) * (columnPitch / 2);
+      lefts.set(competency.id, x);
       return {
         id: competency.id,
-        position: {
-          // Odd rows are shifted, so an arrow that skips one row passes between its nodes.
-          x: column * columnPitch + (row % 2) * (columnPitch / 2),
-          y: row * rowPitch,
-        },
+        position: { x, y: row * rowPitch },
         data: {
           label: <span>{competency.name + suffix(competency.status)}</span>,
         },
@@ -113,17 +131,41 @@ export default function PrerequisiteGraph({
     }),
   );
 
+  const labels: { x: number; y: number }[] = [];
+  /** The first offset where the label covers no earlier one. */
+  function placeLabel(source: string, target: string): number {
+    const top = (rows.get(source) ?? 0) * rowPitch;
+    const drop = (rows.get(target) ?? 0) * rowPitch - top - height;
+    const from = lefts.get(source) ?? 0;
+    const across = (lefts.get(target) ?? 0) - from;
+    const at = (offset: number) => ({
+      x: from + (across * offset) / drop,
+      y: top + offset,
+    });
+    const free = labelOffsets.find((offset) => {
+      const { x, y } = at(offset);
+      return labels.every(
+        (label) =>
+          Math.abs(label.x - x) >= labelSize.width ||
+          Math.abs(label.y - y) >= labelSize.height,
+      );
+    });
+    // shortcut: labels can still overlap when nothing is free, use a layout library if graphs grow.
+    const offset = free ?? 32;
+    labels.push(at(offset));
+    return offset;
+  }
+
   const arrows = edges.map((edge): FlowEdge => {
     const { competencyId: target, prerequisiteId: source } = edge;
-    const skipsRow = (rows.get(target) ?? 0) - (rows.get(source) ?? 0) > 1;
-    const sum = (columns.get(source) ?? 0) + (columns.get(target) ?? 0);
+    const label = recommendation(edge);
     return {
       id: `${source}-${target}`,
       type: 'labelled',
       source,
       target,
-      label: recommendation(edge),
-      data: { labelOffset: skipsRow ? 12 : sum % 2 ? 60 : 36 },
+      label,
+      data: { labelOffset: label ? placeLabel(source, target) : 0 },
       markerEnd: {
         type: 'arrowclosed',
         width: 20,
@@ -144,8 +186,8 @@ export default function PrerequisiteGraph({
         edgeTypes={edgeTypes}
         fitView
         fitViewOptions={firstView}
-        minZoom={0.2}
-        maxZoom={1.5}
+        {...zoomLimits}
+        onMove={keepFocus}
         nodesDraggable={false}
         nodesConnectable={false}
         nodesFocusable={false}

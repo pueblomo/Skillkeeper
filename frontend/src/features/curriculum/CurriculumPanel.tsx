@@ -692,14 +692,16 @@ export function CurriculumPanel({
         </p>
         {edges.length ? (
           <>
-            <button
-              type="button"
-              className="button-quiet"
-              aria-expanded={graphOpen}
-              onClick={() => setGraphOpen(!graphOpen)}
-            >
-              {graphOpen ? 'Hide graph' : 'Show graph'}
-            </button>
+            <p>
+              <button
+                type="button"
+                className="button-quiet"
+                aria-expanded={graphOpen}
+                onClick={() => setGraphOpen(!graphOpen)}
+              >
+                {graphOpen ? 'Hide graph' : 'Show graph'}
+              </button>
+            </p>
             {graphOpen && (
               <Suspense
                 fallback={<p className="status-detail">Loading graph…</p>}

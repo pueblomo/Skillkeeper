@@ -19,7 +19,7 @@ Backend tests are in `backend/tests/curriculum.rs`. "List", "graph" and "failed 
 | 12 | existing session and CSRF layer | `the_graph_needs_a_session_and_its_edits_the_csrf_token` |
 | 13, 17 | no other route reads the edges | `prerequisites_survive_a_status_change_and_lock_nothing`, list |
 | 14, 15, 18 | `CurriculumPanel.tsx` `prerequisiteParts`, `messageFor` | list, `frontend/e2e/auth.spec.ts` |
-| 16 | `PrerequisiteGraph.tsx` | graph, `frontend/e2e/auth.spec.ts` |
+| 16 | `PrerequisiteGraph.tsx` | graph, `PrerequisiteGraph.view.test.tsx`, `frontend/e2e/auth.spec.ts` |
 | 19 | the catch on the lazy import | failed chunk |
 
 ## Risk
@@ -27,6 +27,14 @@ Backend tests are in `backend/tests/curriculum.rs`. "List", "graph" and "failed 
 - New pinned dependency `@xyflow/react` 13.1.0 (MIT) with 19 transitive packages (MIT, ISC, BSD-3-Clause). npm reported 0 vulnerabilities when it was installed.
 
 ## Open findings
+Design review, round 1:
+- major, fixed: arrow labels cover each other in small graphs.
+- minor, fixed: keyboard focus is lost at the zoom limit.
+- minor, fixed: loading and error text stick to the button.
+- nit, fixed: the focus ring of the attribution link is cut off.
+
+Still open:
+- nit, declined: in dense graphs, such as three competencies that all need the same three, two pairs of arrow labels still overlap. Avoiding that needs a layout library, which the plan leaves out. The list has everything.
 - nit, declined: at 375 px, "Fit View" cannot show a row of nine or more competencies completely. The design fixes the minimum zoom at 0.2, and names are unreadable there anyway. Dragging shows the rest, and the list has everything.
 - nit, declined: the coverage run prints a parse error for `flow.d.ts` and leaves it out. The file holds types only. Avoiding the message means changing the test config, which is a gate.
 
@@ -34,6 +42,8 @@ Backend tests are in `backend/tests/curriculum.rs`. "List", "graph" and "failed 
 - The words for dimension and level are one helper, `recommendation`, in `frontend/src/shared/ui/form.tsx`, a file the plan did not list.
 - A failed graph chunk is caught on the import itself, not by an error boundary. An error inside React Flow while drawing is not caught.
 - `flow.js` also exports `BaseEdge`, as design.md asks.
+- Arrow labels take the first free of four heights. This replaces the formula in design.md, and the one its review proposed: that one still overlapped when two competencies share three prerequisites.
+- The attribution link gets 5px padding and a ring 1px outside it. The review's ring, 3px inside, covered the link's small text.
 
 ## Follow-ups
 none
