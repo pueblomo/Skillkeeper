@@ -206,14 +206,18 @@ function ExerciseForm({
   const heading = useId();
   const duration = useId();
   const linked = exercise?.competencyIds ?? [];
+  // Stay offered when archived meanwhile, so a save cannot drop an unsaved tick.
+  const [touched, setTouched] = useState<string[]>([]);
   const offered = competencies.filter(
-    ({ id, status }) => status !== 'ARCHIVED' || linked.includes(id),
+    ({ id, status }) =>
+      status !== 'ARCHIVED' || linked.includes(id) || touched.includes(id),
   );
   return (
     <form
       className={exercise ? undefined : 'new-item'}
       aria-labelledby={heading}
       onSubmit={onSubmit}
+      onReset={() => setTouched([])}
     >
       <h3 id={heading}>{exercise ? 'Edit' : 'New'} exercise</h3>
       <TextField
@@ -274,6 +278,7 @@ function ExerciseForm({
               name="competencyIds"
               value={id}
               defaultChecked={linked.includes(id)}
+              onChange={() => setTouched((ids) => [...ids, id])}
             />
             <span>
               {name}

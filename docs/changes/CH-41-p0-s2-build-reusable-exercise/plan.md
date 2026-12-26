@@ -104,7 +104,7 @@ UI/UX: required
    - Opened detail: "Instructions", "Materials", "Success criteria" (each only when filled) and "Competencies" with their names, or "No linked competencies."
    - Form "New exercise": Title, Instructions, Mode (Practice), Duration (minutes) (number, 1–1440, required), Difficulty (Medium), Materials, Success criteria, and a `<fieldset>` "Competencies" with one checkbox each; button "Add exercise". No competencies: "No competencies yet. Add one above to link it."
    - Form "Edit exercise" adds Status; buttons "Save", "Cancel". Use the revision from when Edit was opened.
-   - Checkboxes offer non-archived competencies plus those already linked, whatever their status.
+   - Checkboxes offer non-archived competencies plus those already linked or changed in the open form, whatever their status. (Review round 1: a competency ticked and then archived lost its tick silently.)
    - On save, keep linked ids that are missing from `competencies` (added in another tab). Otherwise the save would silently unlink them.
    - Send `durationMinutes` as a number and `competencyIds` from `FormData.getAll`.
    - Empty library: "No exercises yet. Add your first one below." No match: "No {active|archived} exercises match these filters."

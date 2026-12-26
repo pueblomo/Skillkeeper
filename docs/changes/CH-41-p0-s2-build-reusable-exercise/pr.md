@@ -15,13 +15,14 @@ Plan: `docs/changes/CH-41-p0-s2-build-reusable-exercise/plan.md`
 | 9–11 | `checked` in `practice/api.rs`, serde types | `duration_is_a_whole_number_…`, `text_limits_…`, `missing_fields_…` |
 | 12 | owner-bound queries, composite foreign keys, `write_error` | `another_users_ids_behave_like_unknown_ids` |
 | 13 | routers merged inside `identity::router` | `requests_need_a_session_…` |
-| 14–17, 19 | `ExercisePanel.tsx`, `usePanel.ts`, `styles.css` | `ExercisePanel.test.tsx`, `e2e/auth.spec.ts` |
+| 14–17, 19 | `ExercisePanel.tsx`, `usePanel.ts`, `styles.css` | `ExercisePanel.test.tsx`, `ExercisePanel.archived.test.tsx`, `e2e/auth.spec.ts` |
 | 14, 18 | `CurriculumPanel` render prop, `App.tsx` | `CurriculumPanel.children.test.tsx`, `App.exercises.test.tsx` |
 
 ## Tests run by the builder
 - `cargo test --workspace --all-features`: all pass, including the unchanged curriculum tests. Both clippy checks and `cargo fmt --check` pass.
-- `vitest run`: 108 pass, including the unchanged CurriculumPanel tests. Line coverage is 99.71%.
+- `vitest run`: 110 pass, including the unchanged CurriculumPanel tests. Line coverage is 99.71%.
 - `eslint`, `tsc`, `prettier --check`, `gates.py policy`, CI script tests, `vite build` and the release build pass.
+- Round 2 changed only the exercise form: the frontend checks were run again, the Rust, browser and layout checks below and above were not.
 - `frontend/e2e`: 3 of 3 pass locally in Chromium against the release binary, through a temporary Playwright config outside the repo.
 - Layout script in Chromium at 1280, 375 and 320 px, light and dark, with 120-character unbroken names and 2000-character texts: no horizontal overflow, no target below 44 px.
 - The same script checked focus after create, conflict, cancel and Retry.
@@ -34,12 +35,13 @@ Plan: `docs/changes/CH-41-p0-s2-build-reusable-exercise/plan.md`
 - New migration `0003_practice.sql`: an older binary refuses a database that has it. Back up `/data` before upgrading.
 
 ## Open findings
-none
+None open.
+- Review 1, minor: a ticked competency was silently dropped if it was archived before the save. **fixed**: the form keeps offering it, with "(archived)", until it is saved or cancelled.
 
 ## Decisions made without the human
 - `suffix` moved to `shared/ui/form.tsx`, as `design.md` asks. The plan had left it in `CurriculumPanel`.
 - A small `number` guard joined the shared response guards, because revision and duration both need it.
-- A competency archived while it is ticked in an open form, and not yet linked, disappears from that form. Archived competencies are only offered where already linked.
+- Archived competencies are only offered where already linked, or where the user changed their checkbox in the open form.
 
 ## Follow-ups
 none
