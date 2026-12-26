@@ -33,6 +33,10 @@ Design review, round 1:
 - minor, fixed: loading and error text stick to the button.
 - nit, fixed: the focus ring of the attribution link is cut off.
 
+Design review, round 2:
+- minor, fixed: arrow lines run through the labels of other arrows.
+- minor, fixed: labels can overlap, depending on the order prerequisites were added.
+
 Still open:
 - nit, declined: in dense graphs, such as three competencies that all need the same three, two pairs of arrow labels still overlap. Avoiding that needs a layout library, which the plan leaves out. The list has everything.
 - nit, declined: at 375 px, "Fit View" cannot show a row of nine or more competencies completely. The design fixes the minimum zoom at 0.2, and names are unreadable there anyway. Dragging shows the rest, and the list has everything.
@@ -41,7 +45,7 @@ Still open:
 ## Decisions made without the human
 - The words for dimension and level are one helper, `recommendation`, in `frontend/src/shared/ui/form.tsx`, a file the plan did not list.
 - A failed graph chunk is caught on the import itself, not by an error boundary. An error inside React Flow while drawing is not caught.
-- `flow.js` also exports `BaseEdge`, as design.md asks.
+- `flow.js` also exports `BaseEdge`, as design.md asks, and `EdgeLabelRenderer`, as its review asks. Labels are therefore HTML with their own CSS rule, `.graph-label`, instead of React Flow's SVG label.
 - Arrow labels take the first free of four heights. This replaces the formula in design.md, and the one its review proposed: that one still overlapped when two competencies share three prerequisites.
 - The attribution link gets 5px padding and a ring 1px outside it. The review's ring, 3px inside, covered the link's small text.
 

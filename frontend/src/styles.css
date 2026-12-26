@@ -321,8 +321,6 @@ dd {
   --xy-node-border: 1px solid var(--muted);
   --xy-node-border-radius: 0.5rem;
   --xy-edge-stroke: var(--muted);
-  --xy-edge-label-background-color: var(--background);
-  --xy-edge-label-color: var(--text);
   --xy-attribution-background-color: transparent;
 }
 .graph .react-flow__node {
@@ -341,8 +339,15 @@ dd {
 .graph .react-flow__handle {
   visibility: hidden;
 }
-.graph .react-flow__edge-text {
+.graph .graph-label {
+  position: absolute;
+  padding: 2px 4px;
+  background: var(--background);
+  color: var(--text);
   font-size: 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
 }
 /* Room for the focus ring, which .graph would clip. */
 .graph .react-flow__attribution {

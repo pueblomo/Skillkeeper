@@ -41,7 +41,7 @@ UI/UX: required
 - `frontend/src/features/curriculum/CurriculumPanel.prerequisites.test.tsx` — list editing (from 98c128d)
 - `frontend/src/features/curriculum/CurriculumPanel.graph.test.tsx` — the list works when the graph cannot be loaded (from 98c128d)
 - `frontend/src/features/curriculum/PrerequisiteGraph.test.tsx` — layout and rendering (from 98c128d)
-- `frontend/src/features/curriculum/PrerequisiteGraph.view.test.tsx` (new, builder) — label positions and focus at the zoom limits (from the design review, round 1)
+- `frontend/src/features/curriculum/PrerequisiteGraph.view.test.tsx` (new, builder) — label positions and focus at the zoom limits (from the design reviews, rounds 1 and 2)
 - `frontend/src/features/curriculum/CurriculumPanel.test.tsx` — mock answers `/graph`
 - `frontend/src/features/curriculum/CurriculumPanel.retry.test.tsx` — mock answers `/graph`
 - `frontend/src/features/curriculum/CurriculumPanel.stale.test.tsx` — mock answers `/graph`
@@ -157,11 +157,12 @@ Frontend
    - `layers(edges)`: a named, pure export giving each id its row, which is one more than its deepest prerequisite. It returns a `Map<string, number>`; rows start at 0. Loop at most once per node, so bad data cannot hang the page.
    - Leave React Flow's own edge label ("Edge from {source id} to {target id}") in place. The tests read the arrow's direction from it.
    - Fixed node width, height and `handles`. React Flow then needs no measuring, and edges also render in jsdom.
-   - `flow.js` holds `export { BaseEdge, Controls, ReactFlow } from '@xyflow/react';` (`BaseEdge` for the arrow labels, see design.md). `flow.d.ts` types only the props used. Import `@xyflow/react/dist/style.css`.
+   - `flow.js` holds `export { BaseEdge, Controls, EdgeLabelRenderer, ReactFlow } from '@xyflow/react';` (`BaseEdge` for the arrows, `EdgeLabelRenderer` for their labels). `flow.d.ts` types only the props used. Import `@xyflow/react/dist/style.css`.
    - Read-only: dragging, connecting, selecting and node/edge focus are off. The zoom buttons stay. Set `preventScrolling={false}` and `zoomOnScroll={false}` so the page still scrolls.
    - The wrapper needs a height, or React Flow draws nothing. Colours go through the `--xy-*` variables and our tokens. Its CSS follows our `color-scheme` by itself.
    - Long names must stay inside their node.
    - Arrow labels (deviates from design.md, after its review in round 1): each label takes the first of the offsets 32, 52, 72 and 12 where it covers no earlier label. The formula in design.md has two heights, so labels covered each other in small graphs. The formula the review proposed still did so when two competencies share three prerequisites.
+   - Labels are placed from left to right, not in the order the edges were added, so the same graph always looks the same. They are drawn with `EdgeLabelRenderer`, above all arrows: an SVG label is crossed by later arrows. Both from the design review, round 2.
    - When a zoom button reaches its limit, focus moves to "Fit View": the button gets disabled and would drop it.
 10. **Frontend tests** (tester). They exist from 98c128d; only `App.sessions.test.tsx` is still to do.
     - Every test that mounts `CurriculumPanel` past loading needs `{ revision: 0, edges: [] }` for `/api/v1/graph`. Change only the mock, no assertion.

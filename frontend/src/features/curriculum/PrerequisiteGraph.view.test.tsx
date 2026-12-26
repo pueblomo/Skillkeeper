@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { Competency, Prerequisite } from '../../shared/api/curriculum';
 import PrerequisiteGraph from './PrerequisiteGraph';
 
-// CH-42, design review round 1: readable arrow labels, and focus at the zoom limits.
+// CH-42, design review rounds 1 and 2: readable arrow labels, and focus at the zoom limits.
 
 const edge = (competencyId: string, prerequisiteId: string): Prerequisite => ({
   competencyId,
@@ -48,6 +48,10 @@ beforeEach(() => {
 it.each([
   ['two that share two', ['c-a', 'c-b', 'd-a', 'd-b']],
   ['two that share three', ['y-a', 'z-a', 'y-b', 'z-b', 'y-c', 'z-c']],
+  [
+    'two that share three, unlucky order',
+    ['d-a', 'd-b', 'e-a', 'e-c', 'd-c', 'e-b'],
+  ],
   ['four for one', ['z-a', 'z-b', 'z-c', 'z-d']],
   ['a chain with a short cut', ['b-a', 'c-b', 'c-a']],
 ])('keeps the arrow labels apart: %s', (_, pairs) => {
@@ -55,10 +59,10 @@ it.each([
     pairs.map((pair) => edge(pair.slice(0, 1), pair.slice(2))),
   );
   const labels = [
-    ...container.querySelectorAll('.react-flow__edge-textwrapper'),
-  ].map((label) =>
-    (label.getAttribute('transform')?.match(/-?[\d.]+/g) ?? []).map(Number),
-  );
+    ...container.querySelectorAll<HTMLElement>(
+      '.react-flow__edgelabel-renderer .graph-label',
+    ),
+  ].map(({ style }) => [parseFloat(style.left), parseFloat(style.top)]);
   expect(labels).toHaveLength(pairs.length);
   labels.forEach(([x = NaN, y = NaN], index) => {
     for (const [otherX = NaN, otherY = NaN] of labels.slice(index + 1))
@@ -67,6 +71,14 @@ it.each([
         true,
       );
   });
+});
+
+it('draws no label without a dimension', () => {
+  const { container } = draw([
+    { ...edge('b', 'a'), requiredDimension: null, recommendedLevel: null },
+  ]);
+  expect(container.querySelectorAll('.react-flow__edge-path')).toHaveLength(1);
+  expect(container.querySelector('.graph-label')).toBeNull();
 });
 
 it.each(['Zoom In', 'Zoom Out'])(

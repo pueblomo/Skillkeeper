@@ -51,10 +51,6 @@ export type FlowEdgeProps = Pick<FlowEdge, 'id' | 'label' | 'data'> & {
 export const BaseEdge: ComponentType<{
   id: string;
   path: string;
-  label: string;
-  labelX: number;
-  labelY: number;
-  labelBgPadding: [number, number];
   markerEnd: string | undefined;
 }>;
 
@@ -64,6 +60,8 @@ export const Controls: ComponentType<{
   showInteractive: boolean;
   fitViewOptions: FitView;
 }>;
+
+export const EdgeLabelRenderer: ComponentType<{ children: ReactNode }>;
 
 export const ReactFlow: ComponentType<{
   'aria-label': string;

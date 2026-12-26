@@ -4,6 +4,7 @@ import { recommendation, suffix } from '../../shared/ui/form';
 import {
   BaseEdge,
   Controls,
+  EdgeLabelRenderer,
   type FlowEdge,
   type FlowEdgeProps,
   type FlowNode,
@@ -75,15 +76,28 @@ function LabelledEdge({
 }: FlowEdgeProps) {
   const share = data.labelOffset / (targetY - sourceY);
   return (
-    <BaseEdge
-      id={id}
-      path={`M ${sourceX},${sourceY}L ${targetX},${targetY}`}
-      label={label}
-      labelX={sourceX + (targetX - sourceX) * share}
-      labelY={sourceY + data.labelOffset}
-      labelBgPadding={[4, 2]}
-      markerEnd={markerEnd}
-    />
+    <>
+      <BaseEdge
+        id={id}
+        path={`M ${sourceX},${sourceY}L ${targetX},${targetY}`}
+        markerEnd={markerEnd}
+      />
+      {label && (
+        // Above all arrows, or a later arrow would run through the text.
+        <EdgeLabelRenderer>
+          <span
+            className="graph-label"
+            aria-hidden="true"
+            style={{
+              left: sourceX + (targetX - sourceX) * share,
+              top: sourceY + data.labelOffset,
+            }}
+          >
+            {label}
+          </span>
+        </EdgeLabelRenderer>
+      )}
+    </>
   );
 }
 
@@ -131,13 +145,14 @@ export default function PrerequisiteGraph({
     }),
   );
 
+  const left = (id: string) => lefts.get(id) ?? 0;
   const labels: { x: number; y: number }[] = [];
   /** The first offset where the label covers no earlier one. */
   function placeLabel(source: string, target: string): number {
     const top = (rows.get(source) ?? 0) * rowPitch;
     const drop = (rows.get(target) ?? 0) * rowPitch - top - height;
-    const from = lefts.get(source) ?? 0;
-    const across = (lefts.get(target) ?? 0) - from;
+    const from = left(source);
+    const across = left(target) - from;
     const at = (offset: number) => ({
       x: from + (across * offset) / drop,
       y: top + offset,
@@ -156,7 +171,14 @@ export default function PrerequisiteGraph({
     return offset;
   }
 
-  const arrows = edges.map((edge): FlowEdge => {
+  // A fixed order, so that labels do not depend on which edge was added first.
+  const ordered = [...edges].sort(
+    (a, b) =>
+      left(a.prerequisiteId) - left(b.prerequisiteId) ||
+      left(a.competencyId) - left(b.competencyId) ||
+      (rows.get(a.competencyId) ?? 0) - (rows.get(b.competencyId) ?? 0),
+  );
+  const arrows = ordered.map((edge): FlowEdge => {
     const { competencyId: target, prerequisiteId: source } = edge;
     const label = recommendation(edge);
     return {
