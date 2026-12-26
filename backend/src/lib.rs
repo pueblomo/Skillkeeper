@@ -1,5 +1,5 @@
 //! HTTP entry point for Skillkeeper. Skills and competencies live in `curriculum`,
-//! exercises in `practice`.
+//! exercises and practice sessions in `practice`.
 
 mod curriculum;
 mod database;

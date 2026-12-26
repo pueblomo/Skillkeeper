@@ -35,7 +35,7 @@ pub struct ExerciseFields<'a> {
 
 pub enum Update {
     Done,
-    /// The owner has the exercise, at another revision.
+    /// The owner has the item, but it changed in a way that rules this write out.
     Stale,
     Missing,
 }
