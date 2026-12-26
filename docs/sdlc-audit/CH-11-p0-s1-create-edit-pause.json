@@ -1,0 +1,410 @@
+{
+  "avoided_rounds": 0,
+  "dropped_findings": 0,
+  "escaped": null,
+  "failed_checks": [
+    "policy",
+    "test lock"
+  ],
+  "human_comments": 5,
+  "id": "CH-11-p0-s1-create-edit-pause",
+  "outcome": null,
+  "proof_recovery": [],
+  "providers": [
+    "claude"
+  ],
+  "questions": 5,
+  "rejection_reasons": null,
+  "rejections": 0,
+  "runs": [
+    {
+      "cycle": 0,
+      "ms": 115000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "planner": {
+          "cache_read": 351431,
+          "cache_write": 95244,
+          "input": 12,
+          "output": 16793,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 294000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 530655,
+          "cache_write": 80300,
+          "input": 16,
+          "output": 27089,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 8000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 60000,
+      "provider": "claude",
+      "result": null,
+      "role": "designer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer": {
+          "cache_read": 237421,
+          "cache_write": 57021,
+          "input": 10,
+          "output": 7841,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 35000,
+      "provider": "claude",
+      "result": null,
+      "role": "designer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer": {
+          "cache_read": 172596,
+          "cache_write": 54999,
+          "input": 8,
+          "output": 3975,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 25000,
+      "provider": "claude",
+      "result": "READY",
+      "role": "designer",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "designer": {
+          "cache_read": 244357,
+          "cache_write": 41770,
+          "input": 10,
+          "output": 2036,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 253000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 1062056,
+          "cache_write": 121348,
+          "input": 22,
+          "output": 35022,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 4000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 16000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 169008,
+          "cache_write": 33599,
+          "input": 8,
+          "output": 1296,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 42000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 125000,
+      "provider": "claude",
+      "result": "[0,0,2,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 1305492,
+          "cache_write": 89815,
+          "input": 40,
+          "output": 14475,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 48000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 306510,
+          "cache_write": 46294,
+          "input": 12,
+          "output": 4970,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 4000,
+      "provider": "claude",
+      "result": "FAIL",
+      "role": "checks",
+      "round": 4,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 35000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 4,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 284003,
+          "cache_write": 36902,
+          "input": 12,
+          "output": 3147,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 43000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 5,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 61000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 797781,
+          "cache_write": 66992,
+          "input": 24,
+          "output": 6990,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 74000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 511303,
+          "cache_write": 98143,
+          "input": 14,
+          "output": 9195,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 40000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 5,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 238874,
+          "cache_write": 41331,
+          "input": 10,
+          "output": 2737,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 43000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 6,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 55000,
+      "provider": "claude",
+      "result": "[0,0,0,1]",
+      "role": "designer_review",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 566891,
+          "cache_write": 60437,
+          "input": 18,
+          "output": 6837,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 55000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 6,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 300791,
+          "cache_write": 40675,
+          "input": 12,
+          "output": 3937,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 39000,
+      "provider": "claude",
+      "result": "PASS",
+      "role": "checks",
+      "round": 7,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 70000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 4,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 675818,
+          "cache_write": 56630,
+          "input": 22,
+          "output": 6035,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 34000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 362638,
+          "cache_write": 42329,
+          "input": 14,
+          "output": 2973,
+          "runs": 1
+        }
+      }
+    }
+  ],
+  "tester_rounds": 1,
+  "verify_fails": 2,
+  "version": 3
+}

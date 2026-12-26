@@ -2,6 +2,7 @@ use super::{
     domain::{self, RateWindow, SESSION_SECONDS},
     repository::{self, NewSession, User},
 };
+use crate::web::{ApiError, internal, now, random_hex};
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use axum::{
     Extension, Json, Router,
@@ -15,9 +16,8 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use sqlx::SqlitePool;
 use std::{
-    fmt::Display,
     sync::{Arc, Mutex, PoisonError},
-    time::{Instant, SystemTime, UNIX_EPOCH},
+    time::Instant,
 };
 use tower_http::set_header::SetResponseHeaderLayer;
 
@@ -49,38 +49,15 @@ struct AppState {
 
 type Shared = State<Arc<AppState>>;
 
-struct ApiError(StatusCode, &'static str);
-
-impl IntoResponse for ApiError {
-    fn into_response(self) -> Response {
-        #[derive(Serialize)]
-        struct Body {
-            error: &'static str,
-        }
-        (self.0, Json(Body { error: self.1 })).into_response()
-    }
-}
-
 const UNAUTHENTICATED: ApiError = ApiError(StatusCode::UNAUTHORIZED, "unauthenticated");
-
-/// Log the cause, never request data, and tell the client nothing.
-fn internal(error: impl Display) -> ApiError {
-    eprintln!("Request failed: {error}");
-    ApiError(StatusCode::INTERNAL_SERVER_ERROR, "internal")
-}
-
-impl From<sqlx::Error> for ApiError {
-    fn from(error: sqlx::Error) -> Self {
-        internal(error)
-    }
-}
 
 pub async fn setup_required(pool: &SqlitePool) -> sqlx::Result<bool> {
     Ok(!repository::has_users(pool).await?)
 }
 
-/// The routes under `/api/v1`. New owner-scoped routes belong in `protected`.
-pub fn router(auth: AuthSettings) -> Router {
+/// The routes under `/api/v1`. `owned` holds other modules' owner-scoped routes; they get the
+/// same session and CSRF check as the ones here.
+pub fn router(auth: AuthSettings, owned: Router) -> Router {
     let state = Arc::new(AppState {
         auth,
         attempts: Mutex::default(),
@@ -90,32 +67,21 @@ pub fn router(auth: AuthSettings) -> Router {
         .route("/auth/logout", post(logout))
         .route("/auth/sessions", get(sessions))
         .route("/auth/sessions/{id}", delete(revoke))
+        .with_state(state.clone())
+        .merge(owned)
         .route_layer(middleware::from_fn_with_state(state.clone(), authenticate));
     Router::new()
         .route("/auth/setup", get(setup_status).post(setup))
         .route("/auth/login", post(login))
+        .with_state(state)
         .merge(protected)
         // Own fallback, so unknown paths pass through the `no-store` layer too.
         .fallback(|| async { StatusCode::NOT_FOUND })
-        .with_state(state)
         .layer(DefaultBodyLimit::max(4096))
         .layer(SetResponseHeaderLayer::overriding(
             header::CACHE_CONTROL,
             HeaderValue::from_static("no-store"),
         ))
-}
-
-fn now() -> Result<i64, ApiError> {
-    let elapsed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(internal)?;
-    i64::try_from(elapsed.as_secs()).map_err(internal)
-}
-
-fn random_hex<const BYTES: usize>() -> Result<String, ApiError> {
-    let mut bytes = [0; BYTES];
-    getrandom::fill(&mut bytes).map_err(internal)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 fn digest(secret: &str) -> Vec<u8> {

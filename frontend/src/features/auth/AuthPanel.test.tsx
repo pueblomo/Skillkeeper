@@ -266,3 +266,34 @@ describe('signed in', () => {
     await waitFor(() => expect(button('Sign out')).toBeEnabled());
   });
 });
+
+// CH-11 requirement 14: the curriculum is drawn only for a signed-in account.
+describe('signed-in content', () => {
+  const content = () => (
+    <AuthPanel>
+      {(current) => <p>Curriculum of {current.username}</p>}
+    </AuthPanel>
+  );
+
+  it('is shown when signed in and removed on sign-out', async () => {
+    stub({
+      ...signedIn,
+      [`POST ${LOGOUT}`]: () => new Response(null, { status: 204 }),
+    });
+    render(content());
+    expect(await screen.findByText('Curriculum of alice')).toBeVisible();
+    fireEvent.click(button('Sign out'));
+    await findButton('Sign in');
+    expect(screen.queryByText(/Curriculum of/)).toBeNull();
+  });
+
+  it.each<[string, Routes, string]>([
+    ['signed out', signedOut, 'Sign in'],
+    ['on first run', fresh, 'Create account'],
+  ])('is not shown %s', async (_label, routes, submit) => {
+    stub(routes);
+    render(content());
+    await findButton(submit);
+    expect(screen.queryByText(/Curriculum of/)).toBeNull();
+  });
+});

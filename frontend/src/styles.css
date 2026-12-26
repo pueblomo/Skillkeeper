@@ -45,7 +45,10 @@ a {
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
 h2:focus-visible,
+h3:focus-visible,
 main:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
@@ -125,16 +128,9 @@ h1 {
   background: currentColor;
   flex-shrink: 0;
 }
-.status-detail,
-.setup-note {
-  color: var(--muted);
-}
 .status-detail {
   margin-top: 0;
-}
-.setup-note {
-  max-width: 34rem;
-  margin-top: 1.5rem;
+  color: var(--muted);
 }
 button {
   border: 1px solid transparent;
@@ -163,7 +159,9 @@ button:disabled {
   font-weight: 600;
   margin-bottom: 0.35rem;
 }
-input {
+input,
+select,
+textarea {
   font: inherit;
   width: 100%;
   min-height: 44px;
@@ -172,6 +170,9 @@ input {
   border-radius: 0.5rem;
   background: var(--background);
   color: var(--text);
+}
+textarea {
+  resize: vertical;
 }
 .field-hint {
   margin: 0.35rem 0 0;
@@ -182,4 +183,57 @@ input {
   margin: 0 0 1rem;
   color: var(--status-error);
   font-weight: 650;
+}
+.curriculum {
+  margin-top: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.curriculum > * {
+  max-width: 34rem;
+}
+.curriculum > .status-card + .status-card {
+  margin-top: 1.5rem;
+}
+.curriculum h3 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+.item-list {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+}
+.item-list > li {
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 0;
+}
+.item-list > li:first-child {
+  padding-top: 0;
+}
+.item-list p {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+.item-list ul {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.item-list ul li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.button-quiet {
+  background: transparent;
+  color: var(--accent);
+  border-color: var(--muted);
 }

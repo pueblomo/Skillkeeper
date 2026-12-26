@@ -1,7 +1,9 @@
-//! HTTP entry point for Skillkeeper. Learning modules are added separately.
+//! HTTP entry point for Skillkeeper. Skills and competencies live in `curriculum`.
 
+mod curriculum;
 mod database;
 pub mod identity;
+mod web;
 
 pub use database::open_database;
 pub use identity::AuthSettings;
@@ -67,11 +69,12 @@ pub fn app(static_dir: &Path, auth: AuthSettings) -> io::Result<Router> {
         ));
     }
 
+    let curriculum = curriculum::router(auth.pool.clone());
     Ok(Router::new()
         .route("/health", get(health))
         .route_service("/", ServeFile::new(index))
         .nest_service("/assets", ServeDir::new(static_dir.join("assets")))
-        .nest("/api/v1", identity::router(auth))
+        .nest("/api/v1", identity::router(auth, curriculum))
         // `nest` does not cover the bare trailing slash, so it needs its own `no-store`.
         .route(
             "/api/v1/",
