@@ -152,3 +152,4 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 - [x] Which results can the learner choose? Default: Struggled, Mostly worked and Confident, as in the user journey UJ-03, or none. → Struggled, Mostly worked and Confident, as in the user journey UJ-03, or none (default)
 - [x] May the typed duration be longer than the time since Start? Default: yes, 1 to 1440 minutes, so a practice done without the timer can be logged. → yes, 1 to 1440 minutes, so a practice done without the timer can be logged (default)
 - [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
+- [x] May this change add migration `0004_learning_sessions.sql` with the `outbox_events` table, and extend `frontend/e2e/auth.spec.ts`? → approved, go ahead with the plan as written. Migrations 0001 to 0003 and all gate configs stay untouched
