@@ -254,6 +254,9 @@ export function SessionPanel({
 
   const current =
     finishing?.session ?? sessions?.find(({ status }) => status === 'STARTED');
+  // After a reload the control the message belongs to may be gone, or far from the focus.
+  const displaced =
+    error && (current ? error.at.startsWith('start') : error.at === 'abandon');
   const ended = (sessions ?? []).filter(({ status }) => status !== 'STARTED');
 
   function start(at: string, data: object) {
@@ -328,8 +331,7 @@ export function SessionPanel({
         <div aria-live="polite">
           {message && <p className="status-detail">{message}</p>}
         </div>
-        {/* After a reload the control the message belongs to may be gone. */}
-        <Alert error={error} at={current ? 'start' : 'abandon'} />
+        {displaced && <Alert error={error} at={error.at} />}
         {loadFailed && (
           <div className="field">
             <p className="form-error" role="alert">
@@ -433,7 +435,7 @@ export function SessionPanel({
             start: (exerciseId: string) =>
               start(`start-${exerciseId}`, { exerciseId }),
           }),
-        error,
+        error: displaced ? null : error,
       })}
     </>
   );

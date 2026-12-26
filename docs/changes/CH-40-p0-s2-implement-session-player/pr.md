@@ -5,7 +5,7 @@ Add practice sessions to the `practice` backend module (one migration, four rout
 Plan: `docs/changes/CH-40-p0-s2-implement-session-player/plan.md`
 
 ## Requirements
-Backend tests are in `backend/tests/practice.rs`. Frontend tests are `SessionPanel.test.tsx`, `SessionPanel.states.test.tsx`, `ExercisePanel.start.test.tsx` and `App.sessions.test.tsx`.
+Backend tests are in `backend/tests/practice.rs`. Frontend tests are `SessionPanel.test.tsx`, `SessionPanel.states.test.tsx`, `SessionPanel.conflict.test.tsx`, `ExercisePanel.start.test.tsx` and `App.sessions.test.tsx`.
 
 | Requirement | Code | Test |
 | --- | --- | --- |
@@ -18,13 +18,14 @@ Backend tests are in `backend/tests/practice.rs`. Frontend tests are `SessionPan
 | 13 list and restart | `sessions` | `sessions_survive_a_restart_and_are_listed_newest_first` |
 | 14 owner scope | every query binds `owner_id` | `another_users_sessions_behave_like_unknown_sessions` |
 | 15 cookie and CSRF | `identity::router` | `session_requests_need_the_cookie_and_writes_the_csrf_token` |
-| 16 to 20 UI | `SessionPanel.tsx`, `ExercisePanel.tsx` | the four frontend files, `e2e/auth.spec.ts` |
+| 16 to 20 UI | `SessionPanel.tsx`, `ExercisePanel.tsx` | the five frontend files, `e2e/auth.spec.ts` |
 
 ## Evidence
-- Every `[[check]]` command in `.sdlc/sdlc.toml` ran locally and passed: 76 Rust tests, 161 frontend tests, 98.77 % statement coverage.
-- `e2e/auth.spec.ts` passed locally, unedited, in installed Chrome with a debug build of the server. CI runs it with its own browser and a release build.
+- Every `[[check]]` command in `.sdlc/sdlc.toml` ran locally and passed in round 1, with 76 Rust tests.
+- Round 2 changed only the frontend. Its format, lint, type, test, coverage and build checks and the policy check ran again and passed: 162 frontend tests, 98.77 % statement coverage. The Rust checks and `e2e/auth.spec.ts` were not repeated.
+- In round 1, `e2e/auth.spec.ts` passed locally, unedited, in installed Chrome with a debug build of the server. CI runs it with its own browser and a release build.
 - Checked in Chrome at 1280, 375 and 320 px, light and dark, with 120-character unbroken names: no horizontal overflow, no control under 44 px.
-- Checked with two tabs: finish and start conflicts keep typed text and explain themselves.
+- Checked with two tabs: finish and start conflicts keep typed text and explain themselves. Round 2 repeated the refused exercise start at 1280 px light and 375 px dark: one alert, in view under the focused heading.
 - Local Node may differ from the version 24 that CI uses.
 
 ## Dependencies, security, resources
@@ -34,6 +35,9 @@ Backend tests are in `backend/tests/practice.rs`. Frontend tests are `SessionPan
 
 ## Open findings
 none
+
+UI/UX review, round 1:
+- minor, a refused exercise start moved the user away from its explanation: fixed. When a session turns out to be running, the alert is shown under the "Practice session" heading and no longer at the exercise.
 
 ## Decisions made without the human
 - No Start on exercises while the finish form is open, even if that session ended elsewhere.
