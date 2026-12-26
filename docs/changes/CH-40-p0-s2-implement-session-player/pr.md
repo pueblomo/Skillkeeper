@@ -24,6 +24,7 @@ Backend tests are in `backend/tests/practice.rs`. Frontend tests are `SessionPan
 - Every `[[check]]` command in `.sdlc/sdlc.toml` ran locally and passed in round 1, with 76 Rust tests.
 - Round 2 changed only the frontend. Its format, lint, type, test, coverage and build checks and the policy check ran again and passed: 162 frontend tests, 98.77 % statement coverage. The Rust checks and `e2e/auth.spec.ts` were not repeated.
 - In round 1, `e2e/auth.spec.ts` passed locally, unedited, in installed Chrome with a debug build of the server. CI runs it with its own browser and a release build.
+- Round 3 changed one frontend message. The same frontend checks and the policy check passed again: 163 frontend tests, 98.77 % statement coverage. The Rust checks and `e2e/auth.spec.ts` were not repeated, and the new text was not viewed in a browser.
 - Checked in Chrome at 1280, 375 and 320 px, light and dark, with 120-character unbroken names: no horizontal overflow, no control under 44 px.
 - Checked with two tabs: finish and start conflicts keep typed text and explain themselves. Round 2 repeated the refused exercise start at 1280 px light and 375 px dark: one alert, in view under the focused heading.
 - Local Node may differ from the version 24 that CI uses.
@@ -39,7 +40,11 @@ none
 UI/UX review, round 1:
 - minor, a refused exercise start moved the user away from its explanation: fixed. When a session turns out to be running, the alert is shown under the "Practice session" heading and no longer at the exercise.
 
+Code review, round 1:
+- minor, the signed-out message on Save led the user to a reload that deletes the reflection: fixed. It now ends with "Copy your reflection before you reload."
+
 ## Decisions made without the human
+- The signed-out message on Save adds its warning after the existing text. The review's wording replaces that text, which would need a change to a locked test.
 - No Start on exercises while the finish form is open, even if that session ended elsewhere.
 - Focus also leaves a disabled button that still holds it (`usePanel`, shared by all cards).
 - `cursor: wait` on disabled buttons became `default` for all cards, as `design.md` asks.

@@ -42,6 +42,7 @@ const startMessages: Record<number, string> = {
 };
 const finishMessages: Record<number, string> = {
   ...messages,
+  401: 'You are signed out. Reload the page to sign in. Copy your reflection before you reload.',
   409: 'This session already ended elsewhere. Copy your reflection before you go back.',
 };
 

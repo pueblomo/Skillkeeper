@@ -109,7 +109,7 @@ UI/UX: required
    - After success, in a `<div aria-live="polite">` that is always present: "Session saved." or "Session abandoned.". Clear it on the next start or finish.
    - **History:** one `<details>` with summary "History ({n})", closed at first, holding ended sessions as `ul.item-list`. None: "No sessions yet."
    - Each entry is a `<details>`: summary with h3 title or "Free practice", then "{date} · Practice · 25 min · Confident". Without a result, leave that part out. Abandoned: "{date} · Practice · Abandoned". Opened: Reflection, Instructions, Materials, Success criteria, Competencies.
-   - Errors: 0 "Could not reach the server.", 400 "Check the duration and the text length.", 401 "You are signed out. Reload the page to sign in.", other "Something went wrong. Try again."
+   - Errors: 0 "Could not reach the server.", 400 "Check the duration and the text length.", 401 "You are signed out. Reload the page to sign in." (on finish followed by "Copy your reflection before you reload."), other "Something went wrong. Try again."
    - 404 on start: "This exercise or a competency is no longer available. Reload the page." 404 elsewhere: "This session no longer exists."
    - 409 on start: "A session is already running." 409 on finish: "This session already ended elsewhere. Copy your reflection before you go back." 409 on abandon: "This session already ended elsewhere."
    - Focus: Start, Save session and Abandon move to the "Practice session" heading; Finish to Duration; Back to "Finish", or the heading if it is gone. builder: confirm it can fail first.

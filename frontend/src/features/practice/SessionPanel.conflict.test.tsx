@@ -76,3 +76,33 @@ it('explains a refused exercise start above the session that is running elsewher
   fireEvent.click(card.getByRole('button', { name: 'Finish' }));
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it('says to copy the reflection before the reload that signs in again', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn<typeof fetch>()
+      .mockImplementation(async (_, init) =>
+        init?.method === 'POST'
+          ? Response.json({ error: 'unauthenticated' }, { status: 401 })
+          : Response.json([running]),
+      ),
+  );
+  render(
+    <SessionPanel
+      account={{ userId: 'u1', username: 'alice', csrfToken: 'csrf-123' }}
+      competencies={[]}
+    >
+      {() => null}
+    </SessionPanel>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Finish' }));
+  const reflection = screen.getByRole('textbox', { name: /Reflection/ });
+  fireEvent.change(reflection, { target: { value: 'Long thoughts' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save session' }));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Copy your reflection before you reload.',
+  );
+  expect(reflection).toHaveValue('Long thoughts');
+});
