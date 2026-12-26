@@ -242,16 +242,19 @@ export function CurriculumPanel({ account }: { account: Account }) {
 
   useEffect(() => {
     const target = focusNext.current;
-    if (pending || !data || !target) return;
+    if (pending || !target) return;
     focusNext.current = null;
     // Never taken from somewhere the user has moved to.
     if (document.activeElement === document.body) target()?.focus();
   });
 
-  function retry() {
-    focusNext.current = () => byId('skills');
+  async function retry() {
+    setPending(true);
     setLoadFailed(false);
-    void load();
+    await load();
+    // The new Retry button if it failed again, else the first heading.
+    focusNext.current = () => byId('retry') ?? byId('skills');
+    setPending(false);
   }
 
   /** `fallback` names where focus goes if the pressed button is gone afterwards. */
@@ -333,7 +336,12 @@ export function CurriculumPanel({ account }: { account: Account }) {
       <p className="form-error" role="alert">
         Could not load your skills.
       </p>
-      <button type="button" onClick={retry}>
+      <button
+        type="button"
+        id={`${prefix}-retry`}
+        disabled={pending}
+        onClick={() => void retry()}
+      >
         Retry loading
       </button>
     </>
@@ -486,7 +494,7 @@ export function CurriculumPanel({ account }: { account: Account }) {
 
   return (
     <div className="curriculum">
-      {loadError}
+      {loadError && <div className="field">{loadError}</div>}
       <div className="field">
         <label htmlFor={`${prefix}-show`}>Show</label>
         <select

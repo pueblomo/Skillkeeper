@@ -8,12 +8,16 @@ Needs owner review: it changes `identity` (router wiring, shared error code move
 
 ## Open findings
 
-none
+No open findings. UI/UX review round 1:
+
+- minor, "Retry loading" touches the "Show" label: fixed.
+- minor, a failed Retry loses keyboard focus: fixed.
 
 ## Decisions made without the human
 
 - Linking uses one `INSERT … SELECT` of the owner's two items, so another user's existing pair answers 404, not 409. The composite foreign keys stay as a backstop.
 - `identity::router` takes a finished `Router` for the other module's routes.
+- Write buttons and Cancel are also disabled while a Retry is running.
 - A failed Remove shows its message in the same place as a failed Link for that skill.
 
 ## Follow-ups

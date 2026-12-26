@@ -209,6 +209,41 @@ describe('loading, empty and error states', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('returns focus to Retry when the first load fails again', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockImplementation(async () => {
+        throw new TypeError('offline');
+      }),
+    );
+    render(<CurriculumPanel account={account} />);
+    const first = await findButton('Retry loading');
+    first.focus();
+    fireEvent.click(first);
+    await waitFor(() => expect(button('Retry loading')).toHaveFocus());
+    expect(button('Retry loading')).not.toBe(first);
+  });
+
+  it('keeps focus on Retry, not the heading, when a reload fails again', async () => {
+    await loaded([skill('s1', 'Rust')]);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockImplementation(async (_input, init) => {
+        if (init?.method && init.method !== 'GET')
+          return new Response(null, { status: 204 });
+        throw new TypeError('offline');
+      }),
+    );
+    type('Add skill', 'Name', 'Go');
+    fireEvent.click(button('Add skill'));
+    const first = await findButton('Retry loading');
+    await waitFor(() => expect(first).toBeEnabled());
+    first.focus();
+    fireEvent.click(first);
+    await waitFor(() => expect(button('Retry loading')).toHaveFocus());
+    expect(screen.getByRole('button', { name: 'Edit Rust' })).toBeVisible();
+  });
+
   it('names the chosen view when it is empty', async () => {
     const state = await loaded();
     expect(state.reads).toEqual(
