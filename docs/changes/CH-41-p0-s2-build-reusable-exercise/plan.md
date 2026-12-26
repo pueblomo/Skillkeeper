@@ -23,10 +23,10 @@ UI/UX: required
 - `backend/src/practice/repository.rs` (new) — queries
 - `backend/src/lib.rs` — `mod practice; mod text;`, merge the router, module comment
 - `backend/tests/practice.rs` (new) — API tests
-- `frontend/src/shared/api/http.ts` — takes `text`, `oneOf`, `array`, `list`, `write`, `save`
+- `frontend/src/shared/api/http.ts` — takes `text`, `number` (new guard), `oneOf`, `array`, `list`, `write`, `save`
 - `frontend/src/shared/api/curriculum.ts` — uses them
 - `frontend/src/shared/api/exercises.ts` (new) — types and `listExercises`
-- `frontend/src/shared/ui/form.tsx` (new) — `Failure`, `Alert`, `TextField`, `Choice`, `sentence`
+- `frontend/src/shared/ui/form.tsx` (new) — `Failure`, `Alert`, `TextField`, `Choice`, `sentence`, `suffix` (both panels need it, as design.md says)
 - `frontend/src/shared/ui/usePanel.ts` (new) — load, retry, write and focus logic
 - `frontend/src/features/curriculum/CurriculumPanel.tsx` — uses both; `children` render prop
 - `frontend/src/features/curriculum/CurriculumPanel.children.test.tsx` (new) — the render prop
@@ -52,7 +52,7 @@ UI/UX: required
 - `backend/tests/curriculum.rs:524-588` cross-owner test — pattern
 - `backend/tests/architecture.rs:9-53` — `domain.rs` must not name axum or sqlx; no `crate::curriculum::repository`
 - `frontend/src/shared/api/curriculum.ts:26-63` guards and `list`, `:83-109` `write`, `save` — move
-- `frontend/src/features/curriculum/CurriculumPanel.tsx:26-107` messages, `Alert`, `TextField`, `Choice` — move, except messages and `suffix`
+- `frontend/src/features/curriculum/CurriculumPanel.tsx:26-107` messages, `Alert`, `TextField`, `Choice` — move, except messages
 - `frontend/src/features/curriculum/CurriculumPanel.tsx:109-201` `ItemForm` — form pattern
 - `frontend/src/features/curriculum/CurriculumPanel.tsx:208-285` state, `load`, focus effect, `retry`, `write` — becomes `usePanel`
 - `frontend/src/features/curriculum/CurriculumPanel.tsx:287-332` `create`, `update`, `open`, `close` — pattern
