@@ -41,14 +41,14 @@ status: draft
 A learner can list competencies and put them in skills, but cannot say which one builds on which. So they cannot "map dependencies and decide what to learn next".
 
 ## Who is affected
-Every signed-in learner, on the page that lists skills, competencies and exercises, on phone and desktop.
+Every signed-in learner, on the page that lists skills, competencies, practice sessions and exercises, on phone and desktop.
 
 ## What better looks like
 - Each competency shows what to learn first and what it leads to.
 - The learner adds and removes these links in the list, also on a phone and with a keyboard.
 - A graph shows all links at once.
 - The links can never form a loop, even across skills or with two tabs open.
-- They stay advice. Nothing is locked, exercises included.
+- They stay advice. Nothing is locked, exercises and practice sessions included.
 
 ## Out of scope
 - Editing by dragging in the graph: the ticket asks for "list editing" and a "visualization".

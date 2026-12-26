@@ -25,13 +25,13 @@ status: draft
 14. The list shows for each competency what to learn first, with dimension, level and paused/archived state, and what it leads to.
 15. Edges are added and removed in the list, without opening the graph. This works with a keyboard and at 375 px.
 16. The graph is shown on request. It has one node per connected competency and an arrow from each prerequisite to what builds on it, labelled with dimension and level.
-17. The page says that prerequisites are recommendations. They disable nothing and refuse no other action. Exercises can use any competency, whatever its prerequisites.
+17. The page says that prerequisites are recommendations. They disable nothing and refuse no other action. Exercises and practice sessions can use any competency, whatever its prerequisites.
 18. A refused edit shows a message that names the reason: loop, already there, or changed elsewhere. After "changed elsewhere" the list is up to date, the chosen values are kept, and pressing the button again works.
 19. If the graph view cannot be loaded, the list and its editing keep working.
 
 ## Design
 
-### Data — `backend/migrations/0004_prerequisites.sql` (STRICT)
+### Data — `backend/migrations/0005_prerequisites.sql` (STRICT)
 - `competency_prerequisites`: `owner_id`, `competency_id`, `prerequisite_id` (TEXT NOT NULL); `required_dimension` TEXT null, CHECK in (`UNDERSTANDING`, `APPLICATION`); `recommended_level` INTEGER null, CHECK 1–5; `created_at`.
   - `PRIMARY KEY (competency_id, prerequisite_id)`, `CHECK (competency_id <> prerequisite_id)`, `CHECK (recommended_level IS NULL OR required_dimension IS NOT NULL)`.
   - Composite foreign keys `(owner_id, competency_id)` and `(owner_id, prerequisite_id)` → `competencies(owner_id, id)`, both ON DELETE CASCADE. They make a cross-user edge impossible, as in `skill_memberships`.
@@ -60,8 +60,8 @@ status: draft
 ### UI
 - `CurriculumPanel` loads the graph together with the two lists, through the shared `usePanel`.
 - Each competency gets "Learn first" and "Leads to", plus a small add form. It follows the pattern of the link form in each skill.
-- A new card, "Prerequisite graph", sits after Competencies and before the panel's `children` (the exercises), which stay last. It holds a "Show graph" button. The React Flow part is a separate lazy chunk, so the start page does not grow by its 84 kB (gzip).
-- `ApiFailure` also carries the server's error code, since three different refusals share status 409. `usePanel` passes the code to the panel's `messageFor` as a third argument. `ExercisePanel` ignores it and needs no change.
+- A new card, "Prerequisite graph", sits after Competencies and before the panel's `children` (practice session, then exercises), which stay last. It holds a "Show graph" button. The React Flow part is a separate lazy chunk, so the start page does not grow by its 84 kB (gzip).
+- `ApiFailure` also carries the server's error code, since three different refusals share status 409. `usePanel` passes the code to the panel's `messageFor` as a third argument. `ExercisePanel` and `SessionPanel` ignore it and need no change.
 
 ## Concerns
 - **React Flow against the strict type check.** Its own type files fail under this repo's `exactOptionalPropertyTypes`. I tried 12.8.0, 12.10.0, 13.0.0 and 13.1.0; all fail. `skipLibCheck` would hide it, but that weakens a gate config, which AGENTS.md forbids here. The plan adds a two-line `flow.js` with a hand-written `flow.d.ts` for the few props used. `tsc` then stays as strict as it is. The cost: a React Flow upgrade that changes those props is caught by tests, not by types. This is an open question in the plan.
@@ -72,8 +72,8 @@ status: draft
 - **"Idempotency" test requirement.** A repeat is safe but does not answer 204. It answers `duplicate` or 404, like memberships do today. The UI treats a 404 on remove as success.
 - **Retention.** The product spec derives it from review history, so it cannot be a recommended target yet.
 - **Dimension and competency type.** A KNOWLEDGE competency can still get an "Application" recommendation. The type can change later and the edge is only advice.
-- **Domain events.** `GraphChanged` has no consumer yet, so no outbox, as in CH-11.
+- **Domain events.** CH-40 added the table `outbox_events`, but `GraphChanged` has no consumer yet, so this change still writes no event. The table also allows one event per type and subject, so repeated graph changes would need another subject id.
 - **Pagination.** All edges are returned at once, as the lists do today.
-- **Shared code from CH-41.** `http.ts` and `usePanel.ts` also serve the exercises and sign-in. Both changes only add a value; the existing tests of those panels must pass unchanged.
+- **Shared code.** `http.ts` and `usePanel.ts` also serve the exercises, the practice sessions and sign-in. Both changes only add a value. `optional` moves from `sessions.ts` to `http.ts` without a change. The existing tests of those panels must pass with no assertion changed.
 - **Risk paths.** A migration, `package.json` and `package-lock.json` need owner review.
 - Checked, no strain: owner scoping, parameterized SQL, no secrets or logged input, no network call in a transaction, no unsafe/unwrap, frontend layer direction, module boundaries, applied migrations untouched.
