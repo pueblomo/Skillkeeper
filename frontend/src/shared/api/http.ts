@@ -42,3 +42,69 @@ export async function body(
   const data: unknown = await response.json().catch(() => null);
   return record(data, response.status);
 }
+
+// Guards: a value of another type means the response counts as failed.
+
+export function text(value: unknown): string {
+  if (typeof value !== 'string') throw new ApiFailure(200);
+  return value;
+}
+
+export function number(value: unknown): number {
+  if (typeof value !== 'number') throw new ApiFailure(200);
+  return value;
+}
+
+export function oneOf<T extends string>(
+  options: readonly T[],
+  value: unknown,
+): T {
+  const found = options.find((option) => option === value);
+  if (found === undefined) throw new ApiFailure(200);
+  return found;
+}
+
+export function array(value: unknown): unknown[] {
+  if (!Array.isArray(value)) throw new ApiFailure(200);
+  return value;
+}
+
+/** Every item of the collection, whatever its status. */
+export async function list(
+  collection: string,
+  signal: AbortSignal | undefined,
+): Promise<Record<string, unknown>[]> {
+  const response = await request(`${collection}?status=ALL`, {
+    signal: signal ?? null,
+  });
+  const data: unknown = await response.json().catch(() => null);
+  return array(data).map((entry) => record(entry, response.status));
+}
+
+export async function write(
+  csrfToken: string,
+  method: 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  data?: object,
+): Promise<void> {
+  await request(path, {
+    method,
+    headers: {
+      'X-CSRF-Token': csrfToken,
+      ...(data && { 'Content-Type': 'application/json' }),
+    },
+    body: data ? JSON.stringify(data) : null,
+  });
+}
+
+/** Creates the item, or updates the one with `id`. */
+export function save(
+  csrfToken: string,
+  collection: string,
+  data: object,
+  id?: string,
+): Promise<void> {
+  return id === undefined
+    ? write(csrfToken, 'POST', collection, data)
+    : write(csrfToken, 'PUT', `${collection}/${id}`, data);
+}

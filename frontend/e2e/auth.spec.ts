@@ -64,6 +64,53 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
     page.getByRole('button', { name: 'Remove Testing from Go' }),
   ).toBeVisible();
 
+  // CH-41 requirements 1, 3, 4, 8, 14 and 15 against the real server.
+  const exercises = page.getByRole('region', { name: 'Exercises' });
+  const filters = exercises.getByRole('group', { name: 'Filter exercises' });
+  const editExercise = exercises.getByRole('button', {
+    name: 'Edit Kata one',
+  });
+  const addExercise = exercises
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Add exercise' }) });
+  await addExercise.getByLabel('Title').fill('Kata one');
+  await addExercise.getByLabel('Instructions').fill('Write the test first');
+  await addExercise.getByLabel('Duration (minutes)').fill('25');
+  await addExercise.getByRole('checkbox', { name: 'Testing' }).check();
+  await addExercise.getByRole('button', { name: 'Add exercise' }).click();
+  await expect(editExercise).toBeVisible();
+
+  const kata = exercises
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: 'Edit Kata one' }) });
+  await expect(kata.getByText('Write the test first')).toBeHidden();
+  await kata.getByText('Practice · 25 min · Medium').click();
+  await expect(kata.getByText('Write the test first')).toBeVisible();
+  await expect(kata.getByText('Testing')).toBeVisible();
+
+  const time = filters.getByLabel('Time available (minutes)');
+  await time.fill('24');
+  await expect(editExercise).toHaveCount(0);
+  await time.fill('25');
+  await expect(editExercise).toBeVisible();
+
+  await editExercise.click();
+  const saveExercise = exercises
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Save' }) });
+  await saveExercise.getByLabel('Status').selectOption({ label: 'Archived' });
+  await saveExercise.getByRole('button', { name: 'Save' }).click();
+  await expect(saveExercise).toHaveCount(0);
+  await expect(editExercise).toHaveCount(0);
+
+  await page.reload();
+  await expect(
+    exercises.getByRole('button', { name: 'Add exercise' }),
+  ).toBeVisible();
+  await expect(editExercise).toHaveCount(0);
+  await filters.getByLabel('Status').selectOption({ label: 'Archived' });
+  await expect(editExercise).toBeVisible();
+
   await page.setViewportSize({ width: 375, height: 800 });
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });

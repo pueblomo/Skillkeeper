@@ -1,4 +1,4 @@
-//! What the HTTP modules share: the error shape, the clock and random ids.
+//! What the HTTP modules share: the error shapes, the id of a created item, the clock and random ids.
 
 use axum::{
     Json,
@@ -12,6 +12,15 @@ use std::{
 };
 
 pub(crate) struct ApiError(pub(crate) StatusCode, pub(crate) &'static str);
+
+pub(crate) const INVALID: ApiError = ApiError(StatusCode::BAD_REQUEST, "invalid_input");
+pub(crate) const NOT_FOUND: ApiError = ApiError(StatusCode::NOT_FOUND, "not_found");
+
+/// The body of a 201 response.
+#[derive(Serialize)]
+pub(crate) struct Created {
+    pub(crate) id: String,
+}
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {

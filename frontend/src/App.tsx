@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthPanel } from './features/auth/AuthPanel';
 import { CurriculumPanel } from './features/curriculum/CurriculumPanel';
+import { ExercisePanel } from './features/practice/ExercisePanel';
 import { checkHealth } from './health';
 
 type HealthStatus = 'checking' | 'ready' | 'unavailable';
@@ -69,7 +70,11 @@ export function App() {
         </section>
         <AuthPanel>
           {(account) => (
-            <CurriculumPanel key={account.userId} account={account} />
+            <CurriculumPanel key={account.userId} account={account}>
+              {(competencies) => (
+                <ExercisePanel account={account} competencies={competencies} />
+              )}
+            </CurriculumPanel>
           )}
         </AuthPanel>
       </main>
