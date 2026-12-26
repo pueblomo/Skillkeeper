@@ -4,7 +4,7 @@ import { useId } from 'react';
 export type Failure = { at: string; message: string } | null;
 
 export const sentence = (value: string) =>
-  value.charAt(0) + value.slice(1).toLowerCase();
+  value.charAt(0) + value.slice(1).toLowerCase().replaceAll('_', ' ');
 
 /** Names a status other than active, as every list does. */
 export const suffix = (status: string) =>
@@ -61,7 +61,7 @@ export function Choice({
       <select id={id} {...select}>
         {options.map((option) => (
           <option key={option} value={option}>
-            {sentence(option)}
+            {sentence(option) || 'Not set'}
           </option>
         ))}
       </select>

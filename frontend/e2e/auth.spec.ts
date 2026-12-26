@@ -94,6 +94,43 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
   await time.fill('25');
   await expect(editExercise).toBeVisible();
 
+  // CH-40 requirements 1, 4, 13, 16, 17, 19 and 20 against the real server.
+  const practice = page.getByRole('region', { name: 'Practice session' });
+  const practiceHeading = practice.getByRole('heading', {
+    name: 'Practice session',
+  });
+  const kataHeading = practice.getByRole('heading', { name: 'Kata one' });
+  const steps = practice.getByText('Write the test first');
+  const finish = practice.getByRole('button', { name: 'Finish', exact: true });
+  await exercises
+    .getByRole('button', { name: 'Start Kata one' })
+    .press('Enter');
+  await expect(finish).toBeVisible();
+  await expect(practiceHeading).toBeFocused();
+  await expect(kataHeading).toBeVisible();
+
+  await page.reload();
+  await expect(kataHeading).toBeVisible();
+  await expect(steps).toBeVisible();
+  await expect(practice.getByRole('timer')).toHaveText(/^\d+:\d\d$/);
+  await expect(
+    exercises.getByRole('button', { name: 'Start Kata one' }),
+  ).toBeDisabled();
+  await finish.press('Enter');
+  const minutes = practice.getByLabel('Duration (minutes)');
+  await expect(minutes).toBeFocused();
+  await expect(minutes).toHaveValue(/^\d+$/);
+  await minutes.fill('30');
+  await practice.getByLabel('Result').selectOption({ label: 'Mostly worked' });
+  await practice.getByLabel('Reflection').fill('Names were hard');
+  await practice.getByRole('button', { name: 'Save session' }).click();
+  await expect(practice.getByText('Session saved.')).toBeVisible();
+  await expect(practiceHeading).toBeFocused();
+  await practice.getByText('History (1)').click();
+  await expect(
+    practice.getByText('Practice · 30 min · Mostly worked'),
+  ).toBeVisible();
+
   await editExercise.click();
   const saveExercise = exercises
     .locator('form')
@@ -110,6 +147,13 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
   await expect(editExercise).toHaveCount(0);
   await filters.getByLabel('Status').selectOption({ label: 'Archived' });
   await expect(editExercise).toBeVisible();
+
+  // Archiving the exercise changed nothing in the history.
+  await practice.getByText('History (1)').click();
+  await expect(steps).toBeHidden();
+  await kataHeading.click();
+  await expect(steps).toBeVisible();
+  await expect(practice.getByText('Names were hard')).toBeVisible();
 
   await page.setViewportSize({ width: 375, height: 800 });
   for (const colorScheme of ['light', 'dark'] as const) {

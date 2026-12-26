@@ -59,6 +59,25 @@ impl Status {
     }
 }
 
+/// How a completed session went.
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum Outcome {
+    Struggled,
+    MostlyWorked,
+    Confident,
+}
+
+impl Outcome {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Struggled => "STRUGGLED",
+            Self::MostlyWorked => "MOSTLY_WORKED",
+            Self::Confident => "CONFIDENT",
+        }
+    }
+}
+
 pub fn valid_duration(minutes: i64) -> bool {
     (1..=MAX_MINUTES).contains(&minutes)
 }

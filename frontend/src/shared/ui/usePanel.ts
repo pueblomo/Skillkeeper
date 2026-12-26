@@ -43,8 +43,10 @@ export function usePanel<Data>(
     const target = focusNext.current;
     if (pending || !target) return;
     focusNext.current = null;
-    // Never taken from somewhere the user has moved to.
-    if (document.activeElement === document.body) target()?.focus();
+    // Never taken from somewhere the user has moved to. Some browsers leave it on a disabled button.
+    const active = document.activeElement;
+    if (active === document.body || active?.matches(':disabled'))
+      target()?.focus();
   });
 
   function focusAfter(target: () => HTMLElement | null) {
@@ -61,7 +63,7 @@ export function usePanel<Data>(
     setPending(false);
   }
 
-  /** `fallback` names where focus goes if the pressed button is gone afterwards. */
+  /** `fallback` names where focus goes if the pressed button is gone or disabled afterwards. */
   async function write(
     at: string,
     action: () => Promise<void>,
@@ -82,7 +84,7 @@ export function usePanel<Data>(
       if (status === 409 || status === 404) await load();
     }
     focusAfter(() =>
-      pressed?.isConnected
+      pressed?.isConnected && !pressed.disabled
         ? pressed
         : (fallback.map(byId).find((found) => found !== null) ?? null),
     );
