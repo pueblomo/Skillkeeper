@@ -1,7 +1,7 @@
 ---
 id: CH-40-p0-s2-implement-session-player
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Session player — plan
@@ -148,7 +148,7 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 ```
 
 ## Open questions
-- [ ] May more than one session run at the same time? The docs do not say. Default: no, one per user. A second start is refused until the first is finished or abandoned.
-- [ ] Which results can the learner choose? Default: Struggled, Mostly worked and Confident, as in the user journey UJ-03, or none.
-- [ ] May the typed duration be longer than the time since Start? Default: yes, 1 to 1440 minutes, so a practice done without the timer can be logged.
-- [ ] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change.
+- [x] May more than one session run at the same time? The docs do not say. Default: no, one per user. A second start is refused until the first is finished or abandoned. → no, one per user. A second start is refused until the first is finished or abandoned (default)
+- [x] Which results can the learner choose? Default: Struggled, Mostly worked and Confident, as in the user journey UJ-03, or none. → Struggled, Mostly worked and Confident, as in the user journey UJ-03, or none (default)
+- [x] May the typed duration be longer than the time since Start? Default: yes, 1 to 1440 minutes, so a practice done without the timer can be logged. → yes, 1 to 1440 minutes, so a practice done without the timer can be logged (default)
+- [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
