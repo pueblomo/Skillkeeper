@@ -1,7 +1,7 @@
 ---
 id: CH-42-p0-s1-implement-competency-graph
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Competency graph and soft prerequisites — plan
