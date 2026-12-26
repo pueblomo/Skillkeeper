@@ -147,3 +147,4 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 - [x] The docs give no duration limits. Default: whole minutes from 1 to 1440 (one day). → whole minutes from 1 to 1440 (one day) (default)
 - [x] May an exercise be saved without a linked competency? Default: yes, so it can be written down first and linked later. → yes, so it can be written down first and linked later (default)
 - [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
+- [x] May the change add migration `0003_practice.sql` and extend the existing `frontend/e2e/auth.spec.ts`? → Yes, both approved; go ahead with the plan as written. Never edit migrations 0001 or 0002.
