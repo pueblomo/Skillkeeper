@@ -12,6 +12,7 @@ No open findings. UI/UX review round 1:
 
 - minor, "Retry loading" touches the "Show" label: fixed.
 - minor, a failed Retry loses keyboard focus: fixed.
+- check failure, the retry-focus tests sat inside the locked test file: fixed (moved to `CurriculumPanel.retry.test.tsx`, locked file restored).
 
 ## Decisions made without the human
 
