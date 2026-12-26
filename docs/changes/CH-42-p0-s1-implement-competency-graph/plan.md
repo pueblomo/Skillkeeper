@@ -1,7 +1,7 @@
 ---
 id: CH-42-p0-s1-implement-competency-graph
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Competency graph and soft prerequisites — plan
@@ -154,6 +154,6 @@ Frontend
 ```
 
 ## Open questions
-- [ ] React Flow's own type files fail this repo's strict type check, in every version tried. May we use a small hand-written type file for the parts we use, instead of switching on `skipLibCheck` in `tsconfig.json`? Default: yes, hand-written types; no gate config changes.
-- [ ] Which dimensions can a prerequisite recommend? Default: Understanding and Application, with levels 1–5 only together with a dimension. Retention is left out because it comes from review history.
-- [ ] The change will exceed the 800-line diff limit; the lockfile alone adds about 250 lines and most of the rest is tests. Split it? Default: no, one change.
+- [x] React Flow's own type files fail this repo's strict type check, in every version tried. May we use a small hand-written type file for the parts we use, instead of switching on `skipLibCheck` in `tsconfig.json`? Default: yes, hand-written types; no gate config changes. → yes, hand-written types; no gate config changes (default)
+- [x] Which dimensions can a prerequisite recommend? Default: Understanding and Application, with levels 1–5 only together with a dimension. Retention is left out because it comes from review history. → Understanding and Application, with levels 1–5 only together with a dimension. Retention is left out because it comes from review history (default)
+- [x] The change will exceed the 800-line diff limit; the lockfile alone adds about 250 lines and most of the rest is tests. Split it? Default: no, one change. → no, one change (default)
