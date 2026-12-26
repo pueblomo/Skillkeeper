@@ -8,7 +8,7 @@ import type { Failure } from './form';
  */
 export function usePanel<Data>(
   fetchAll: (signal?: AbortSignal) => Promise<Data>,
-  messageFor: (status: number, at: string) => string,
+  messageFor: (status: number, at: string, code: string) => string,
 ) {
   const [data, setData] = useState<Data | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -79,8 +79,9 @@ export function usePanel<Data>(
       await load();
       done();
     } catch (failure) {
-      const status = failure instanceof ApiFailure ? failure.status : -1;
-      setError({ at, message: messageFor(status, at) });
+      const { status, code } =
+        failure instanceof ApiFailure ? failure : { status: -1, code: '' };
+      setError({ at, message: messageFor(status, at, code) });
       if (status === 409 || status === 404) await load();
     }
     focusAfter(() =>
