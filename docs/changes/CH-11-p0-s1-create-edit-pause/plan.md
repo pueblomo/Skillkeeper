@@ -51,8 +51,8 @@ UI/UX: required
 3. `curriculum/domain.rs`: `Priority`, `Status`, `CompetencyType` enums (serde `SCREAMING_SNAKE_CASE`, `as_str`), `name(&str) -> Option<&str>`, `valid_text(&str)`, `LIST` filter parsing — inline unit tests on the limits.
 4. `curriculum/repository.rs`: every query filters or binds `owner_id`.
    - Update: `UPDATE … SET …, revision = revision + 1 WHERE id = ? AND owner_id = ? AND revision = ?`. On 0 rows, check the id exists for this owner: 409, else 404.
-   - Link: one `INSERT`. `is_unique_violation()` → 409 `duplicate`; `is_foreign_key_violation()` → 404.
-5. `curriculum/api.rs`: handlers, `DefaultBodyLimit::max(65536)`. Read the status filter with `axum::extract::RawQuery` (`Query` needs a new cargo feature). `pub fn router<S>(pool: SqlitePool) -> Router<S>`.
+   - Link: one `INSERT … SELECT` of the owner's skill and competency. 0 rows → 404; `is_unique_violation()` → 409 `duplicate`. (Changed while building: a plain `INSERT` reports another user's existing pair as a duplicate, because SQLite checks the primary key before the foreign keys.)
+5. `curriculum/api.rs`: handlers, `DefaultBodyLimit::max(65536)`. Read the status filter with `axum::extract::RawQuery` (`Query` needs a new cargo feature). `pub(crate) fn router(pool: SqlitePool) -> Router`; identity applies its own state before merging it.
 6. `tests/curriculum.rs`:
    - create several of each, list, update, pause, archive, reactivate
    - unassigned competency; one competency in two skills (same id, one row); duplicate link → 409; unlink
