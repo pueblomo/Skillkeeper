@@ -19,6 +19,10 @@ Code review round 1:
 - minor, a Remove answered with 404 left the stale row: fixed (lists reload on 404 too).
 - nit, the link picker did not mark paused competencies: fixed.
 
+UI/UX review round 3:
+
+- nit, a Remove already done elsewhere still showed an error: fixed (404 from unlink counts as success).
+
 ## Decisions made without the human
 
 - Linking uses one `INSERT … SELECT` of the owner's two items, so another user's existing pair answers 404, not 409. The composite foreign keys stay as a backstop.

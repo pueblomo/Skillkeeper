@@ -402,7 +402,18 @@ export function CurriculumPanel({ account }: { account: Account }) {
                   onClick={() =>
                     void write(
                       at,
-                      () => unlink(account.csrfToken, skill.id, competency.id),
+                      () =>
+                        unlink(
+                          account.csrfToken,
+                          skill.id,
+                          competency.id,
+                        ).catch((failure: unknown) => {
+                          // 404: already removed elsewhere, which is what was asked for.
+                          const gone =
+                            failure instanceof ApiFailure &&
+                            failure.status === 404;
+                          if (!gone) throw failure;
+                        }),
                       () => {},
                       heading,
                     )
