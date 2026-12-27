@@ -1,13 +1,25 @@
-import { type FormEvent, type ReactNode, useId, useState } from 'react';
+import {
+  type FormEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useId,
+  useState,
+} from 'react';
 import type { Account } from '../../shared/api/auth';
 import {
+  addPrerequisite,
   type Collection,
   type Competency,
   competencyTypes,
+  dimensions,
+  getGraph,
   link,
   listCompetencies,
   listSkills,
   priorities,
+  type Recommendation,
+  removePrerequisite,
   type Skill,
   type Status,
   statuses,
@@ -18,6 +30,7 @@ import {
   Alert,
   Choice,
   type Failure,
+  recommendation,
   sentence,
   suffix,
   TextField,
@@ -30,7 +43,54 @@ const messages: Record<number, string> = {
   401: 'Your session ended. Reload the page to sign in.',
 };
 
-function messageFor(status: number, at: string): string {
+/** By error code: each of these is a 409. */
+const prerequisiteMessages: Record<string, string> = {
+  cycle: 'That would create a loop. Nothing was added.',
+  duplicate: 'Already a prerequisite.',
+  conflict: 'The graph changed elsewhere and was reloaded. Try again.',
+};
+
+const levels = ['Novice', 'Apprentice', 'Practitioner', 'Advanced', 'Master'];
+/** One choice for both values, so a level without a dimension cannot be chosen. */
+const recommendations: (Recommendation & { label: string })[] = [
+  {
+    label: 'No specific level',
+    requiredDimension: null,
+    recommendedLevel: null,
+  },
+  ...dimensions.flatMap((requiredDimension) => [
+    {
+      label: `${sentence(requiredDimension)}, any level`,
+      requiredDimension,
+      recommendedLevel: null,
+    },
+    ...levels.map((name, index) => ({
+      label: `${sentence(requiredDimension)}, level ${index + 1} (${name})`,
+      requiredDimension,
+      recommendedLevel: index + 1,
+    })),
+  ]),
+];
+
+// Without the catch, a chunk that fails to load would blank the whole page.
+const PrerequisiteGraph = lazy(() =>
+  import('./PrerequisiteGraph').catch(() => ({
+    default: () => (
+      <p className="form-error" role="alert">
+        Could not load the graph. The list above has the same information.
+      </p>
+    ),
+  })),
+);
+
+/** For a remove. 404: already removed elsewhere, which is what was asked for. */
+function ignoreMissing(failure: unknown) {
+  if (!(failure instanceof ApiFailure && failure.status === 404)) throw failure;
+}
+
+function messageFor(status: number, at: string, code: string): string {
+  const refused = at.startsWith('prerequisite-') && prerequisiteMessages[code];
+  if (refused) return refused;
   if (status === 409)
     return at.startsWith('member-')
       ? 'Already linked.'
@@ -135,11 +195,12 @@ function ItemForm({
 }
 
 async function fetchAll(signal?: AbortSignal) {
-  const [skills, competencies] = await Promise.all([
+  const [skills, competencies, graph] = await Promise.all([
     listSkills(signal),
     listCompetencies(signal),
+    getGraph(signal),
   ]);
-  return { skills, competencies };
+  return { skills, competencies, graph };
 }
 
 /** The items as they were when Edit was pressed, so a stale form cannot overwrite. */
@@ -154,6 +215,7 @@ export function CurriculumPanel({
   children?: (competencies: Competency[]) => ReactNode;
 }) {
   const [view, setView] = useState<Status>('ACTIVE');
+  const [graphOpen, setGraphOpen] = useState(false);
   const [editing, setEditing] = useState<Editing>({
     skill: null,
     competency: null,
@@ -243,7 +305,15 @@ export function CurriculumPanel({
       </div>
     );
 
-  const { skills, competencies } = data;
+  const { skills, competencies, graph } = data;
+  const edges = graph.edges.flatMap((edge) => {
+    const find = (id: string) => competencies.find((item) => item.id === id);
+    const competency = find(edge.competencyId);
+    const prerequisite = find(edge.prerequisiteId);
+    return competency && prerequisite
+      ? [{ ...edge, competency, prerequisite }]
+      : [];
+  });
   // The edited item stays listed, so typed input is never lost.
   const shownSkills = skills.filter(
     (skill) => skill.status === view || skill.id === editing.skill?.id,
@@ -294,13 +364,7 @@ export function CurriculumPanel({
                           account.csrfToken,
                           skill.id,
                           competency.id,
-                        ).catch((failure: unknown) => {
-                          // 404: already removed elsewhere, which is what was asked for.
-                          const gone =
-                            failure instanceof ApiFailure &&
-                            failure.status === 404;
-                          if (!gone) throw failure;
-                        }),
+                        ).catch(ignoreMissing),
                       () => {},
                       heading,
                     )
@@ -367,16 +431,146 @@ export function CurriculumPanel({
     );
   }
 
+  function prerequisiteParts(competency: Competency) {
+    const { id, name } = competency;
+    const needs = edges.filter((edge) => edge.competencyId === id);
+    const leadsTo = edges
+      .filter((edge) => edge.prerequisiteId === id)
+      .map(
+        (edge) => `${edge.competency.name}${suffix(edge.competency.status)}`,
+      );
+    const addable = competencies.filter(
+      (other) =>
+        other.status !== 'ARCHIVED' &&
+        other.id !== id &&
+        !needs.some((edge) => edge.prerequisiteId === other.id),
+    );
+    const at = `prerequisite-${id}`;
+    const heading = `competency-${id}`;
+    const picker = `${prefix}-first-${id}`;
+    const levelPicker = `${prefix}-level-${id}`;
+    return (
+      <>
+        {needs.length > 0 && (
+          <>
+            <p>Learn first:</p>
+            <ul>
+              {needs.map((edge) => (
+                <li key={edge.prerequisiteId}>
+                  <span>
+                    {[edge.prerequisite.name, recommendation(edge)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    {suffix(edge.prerequisite.status)}
+                  </span>
+                  <button
+                    type="button"
+                    className="button-quiet"
+                    aria-label={`Remove ${edge.prerequisite.name} as prerequisite of ${name}`}
+                    disabled={pending}
+                    onClick={() =>
+                      void write(
+                        at,
+                        () =>
+                          removePrerequisite(
+                            account.csrfToken,
+                            id,
+                            edge.prerequisiteId,
+                            graph.revision,
+                          ).catch(ignoreMissing),
+                        () => {},
+                        heading,
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {leadsTo.length > 0 && <p>Leads to: {leadsTo.join(', ')}</p>}
+        {addable.length > 0 ? (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const fields = new FormData(form);
+              const chosen = recommendations[Number(fields.get('level'))];
+              void write(
+                at,
+                () =>
+                  addPrerequisite(account.csrfToken, id, {
+                    prerequisiteId: String(fields.get('prerequisiteId')),
+                    graphRevision: graph.revision,
+                    requiredDimension: chosen?.requiredDimension ?? null,
+                    recommendedLevel: chosen?.recommendedLevel ?? null,
+                  }),
+                () => form.reset(),
+                heading,
+              );
+            }}
+          >
+            <div className="field">
+              <label htmlFor={picker}>Learn first for {name}</label>
+              <select
+                id={picker}
+                name="prerequisiteId"
+                defaultValue=""
+                required
+              >
+                <option value="">Choose a competency</option>
+                {addable.map((other) => (
+                  <option key={other.id} value={other.id}>
+                    {other.name}
+                    {suffix(other.status)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor={levelPicker}>Recommended level for {name}</label>
+              <select id={levelPicker} name="level">
+                {recommendations.map(({ label }, index) => (
+                  <option key={label} value={index}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Alert error={error} at={at} />
+            <p>
+              <button
+                type="submit"
+                className="button-quiet"
+                aria-label={`Add prerequisite to ${name}`}
+                disabled={pending}
+              >
+                Add
+              </button>
+            </p>
+          </form>
+        ) : (
+          <Alert error={error} at={at} />
+        )}
+      </>
+    );
+  }
+
   function competencyItem(competency: Competency) {
     const owners = skills
       .filter((skill) => skill.competencyIds.includes(competency.id))
       .map((skill) => `${skill.name}${suffix(skill.status)}`);
     return (
       <>
-        <h3>{competency.name}</h3>
+        <h3 id={`${prefix}-competency-${competency.id}`} tabIndex={-1}>
+          {competency.name}
+        </h3>
         <p className="status-detail">{sentence(competency.type)}</p>
         {competency.description && <p>{competency.description}</p>}
         <p>{owners.length ? `In: ${owners.join(', ')}` : 'Unassigned'}</p>
+        {prerequisiteParts(competency)}
         <button
           type="button"
           id={`${prefix}-edit-${competency.id}`}
@@ -489,6 +683,41 @@ export function CurriculumPanel({
           pending={pending}
           onSubmit={create('competencies', 'competency')}
         />
+      </section>
+      <section className="status-card" aria-labelledby={`${prefix}-graph`}>
+        <h2 id={`${prefix}-graph`}>Prerequisite graph</h2>
+        <p className="status-detail">
+          Prerequisites are recommendations. You can practise anything at any
+          time.
+        </p>
+        {edges.length ? (
+          <>
+            <p>
+              <button
+                type="button"
+                className="button-quiet"
+                aria-expanded={graphOpen}
+                onClick={() => setGraphOpen(!graphOpen)}
+              >
+                {graphOpen ? 'Hide graph' : 'Show graph'}
+              </button>
+            </p>
+            {graphOpen && (
+              <Suspense
+                fallback={<p className="status-detail">Loading graph…</p>}
+              >
+                {/* The key fits the view again after an edit. */}
+                <PrerequisiteGraph
+                  key={graph.revision}
+                  competencies={competencies}
+                  edges={edges}
+                />
+              </Suspense>
+            )}
+          </>
+        ) : (
+          <p className="status-detail">No prerequisites yet.</p>
+        )}
       </section>
       {children?.(competencies)}
     </div>

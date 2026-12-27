@@ -1,5 +1,5 @@
 import { modes } from './exercises';
-import { array, list, number, oneOf, text, write } from './http';
+import { array, list, number, oneOf, optional, text, write } from './http';
 
 export const outcomes = ['STRUGGLED', 'MOSTLY_WORKED', 'CONFIDENT'] as const;
 const sessionStatuses = ['STARTED', 'COMPLETED', 'ABANDONED'] as const;
@@ -23,9 +23,6 @@ export type Session = {
   materials: string;
   successCriteria: string;
 };
-
-const optional = <T>(read: (value: unknown) => T, value: unknown) =>
-  value === null ? null : read(value);
 
 export async function listSessions(signal?: AbortSignal): Promise<Session[]> {
   return (await list('sessions', signal)).map((data) => ({

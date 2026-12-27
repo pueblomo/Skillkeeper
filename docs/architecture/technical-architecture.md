@@ -88,7 +88,7 @@ Prefix /api/v1. JSON, stable error codes and validation details; pagination for 
 | Method | Route |
 | --- | --- |
 | POST / GET | /skills |
-| GET | /skills/{id}/graph |
+| GET | /graph |
 | POST | /competencies |
 | POST | /competencies/{id}/prerequisites |
 | POST | /exercises |

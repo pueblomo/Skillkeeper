@@ -1,10 +1,15 @@
-/** `status` is the HTTP status, or 0 when the server could not be reached. */
+/**
+ * `status` is the HTTP status, or 0 when the server could not be reached. `code` is the server's
+ * name for the reason, or empty.
+ */
 export class ApiFailure extends Error {
   readonly status: number;
+  readonly code: string;
 
-  constructor(status: number) {
+  constructor(status: number, code = '') {
     super(`request failed with status ${status}`);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -23,7 +28,13 @@ export async function request(
   } catch {
     throw new ApiFailure(0);
   }
-  if (!response.ok) throw new ApiFailure(response.status);
+  if (!response.ok) {
+    const data: { error?: unknown } | null = await response
+      .json()
+      .catch(() => null);
+    const code = data?.error;
+    throw new ApiFailure(response.status, typeof code === 'string' ? code : '');
+  }
   return response;
 }
 
@@ -68,6 +79,9 @@ export function array(value: unknown): unknown[] {
   if (!Array.isArray(value)) throw new ApiFailure(200);
   return value;
 }
+
+export const optional = <T>(read: (value: unknown) => T, value: unknown) =>
+  value === null ? null : read(value);
 
 /** Every item of the collection, whatever its status. */
 export async function list(

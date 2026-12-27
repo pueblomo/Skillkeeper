@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import type { Recommendation } from '../api/curriculum';
 
 /** `at` names the form or control the message belongs to. */
 export type Failure = { at: string; message: string } | null;
@@ -9,6 +10,16 @@ export const sentence = (value: string) =>
 /** Names a status other than active, as every list does. */
 export const suffix = (status: string) =>
   status === 'ACTIVE' ? '' : ` (${status.toLowerCase()})`;
+
+/** "Understanding, level 3", or empty when nothing is recommended. */
+export const recommendation = ({
+  requiredDimension,
+  recommendedLevel,
+}: Recommendation) =>
+  requiredDimension === null
+    ? ''
+    : sentence(requiredDimension) +
+      (recommendedLevel === null ? '' : `, level ${recommendedLevel}`);
 
 export function Alert({ error, at }: { error: Failure; at: string }) {
   if (error?.at !== at) return null;

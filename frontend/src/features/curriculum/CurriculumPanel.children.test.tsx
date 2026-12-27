@@ -29,6 +29,8 @@ it('hands all loaded competencies to its child, also a newly added one', async (
         competencies.push(competency('c4', 'Ownership', 'ACTIVE'));
         return Response.json({ id: 'c4' }, { status: 201 });
       }
+      if (String(input) === '/api/v1/graph')
+        return Response.json({ revision: 0, edges: [] });
       return Response.json(
         String(input).includes('/competencies') ? competencies : [],
       );
