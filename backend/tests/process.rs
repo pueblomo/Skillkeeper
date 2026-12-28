@@ -263,3 +263,138 @@ fn short_setup_token_or_bad_cookie_setting_fails_startup() {
         assert!(!stderr.contains("fifteen-chars!!"), "{stderr}");
     }
 }
+
+// CH-39 requirement 5
+#[test]
+fn a_bad_upload_limit_fails_startup_and_is_named() {
+    for value in ["0", "1025", "-1", "1.5", "x", ""] {
+        let dir = frontend();
+        // An occupied address keeps a wrongly accepted setting from serving forever.
+        let listener = TcpListener::bind("127.0.0.1:0").expect("reserve socket");
+        let output = command(&dir)
+            .env(
+                "SKILLKEEPER_BIND_ADDR",
+                listener.local_addr().expect("address").to_string(),
+            )
+            .env("SKILLKEEPER_MAX_UPLOAD_MB", value)
+            .output()
+            .expect("run with bad limit");
+        assert!(!output.status.success(), "{value}");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("SKILLKEEPER_MAX_UPLOAD_MB"),
+            "`{value}`: {stderr}"
+        );
+    }
+}
+
+// CH-39 requirements 5 and 6
+#[cfg(unix)]
+#[test]
+fn the_upload_limit_is_reported_and_enforced() {
+    use std::{
+        io::{Read, Write},
+        net::{SocketAddr, TcpStream},
+        time::Duration,
+    };
+
+    /// Sends the bytes as they are and reads until the server closes.
+    fn exchange(address: SocketAddr, head: &str, body: &[u8]) -> String {
+        let mut stream = TcpStream::connect(address).expect("connect to server");
+        stream
+            .set_read_timeout(Some(Duration::from_secs(30)))
+            .expect("read timeout");
+        let mut request =
+            format!("{head}Host: localhost\r\nConnection: close\r\n\r\n").into_bytes();
+        request.extend(body);
+        stream.write_all(&request).expect("send request");
+        let mut response = String::new();
+        stream.read_to_string(&mut response).expect("HTTP response");
+        response
+    }
+    fn json(response: &str) -> serde_json::Value {
+        let body = response.split("\r\n\r\n").nth(1).expect("body");
+        serde_json::from_str(body).expect("JSON body")
+    }
+
+    let token = "exactly-16-chars";
+    for (megabytes, bytes) in [("1", 1_048_576), ("1024", 1_073_741_824)] {
+        let dir = frontend();
+        let mut command = command(&dir);
+        command
+            .env("SKILLKEEPER_SETUP_TOKEN", token)
+            .env("SKILLKEEPER_MAX_UPLOAD_MB", megabytes);
+        let server = running::start(command);
+        let created = server.send(
+            "POST /api/v1/auth/setup",
+            &format!(
+                r#"{{"setupToken":"{token}","username":"alice","password":"process password secret"}}"#
+            ),
+        );
+        let cookie = created
+            .split("skillkeeper_session=")
+            .nth(1)
+            .and_then(|rest| rest.split(';').next())
+            .expect("session cookie");
+        let csrf = json(&created)["csrfToken"]
+            .as_str()
+            .expect("CSRF token")
+            .to_owned();
+        let auth = format!("Cookie: skillkeeper_session={cookie}\r\nX-CSRF-Token: {csrf}\r\n");
+
+        let started = exchange(
+            server.address,
+            &format!(
+                "POST /api/v1/sessions HTTP/1.1\r\n{auth}Content-Type: application/json\r\n\
+                 Content-Length: 2\r\n"
+            ),
+            b"{}",
+        );
+        let id = json(&started)["id"].as_str().expect("id").to_owned();
+        let path = format!("/api/v1/sessions/{id}/evidence");
+        let listed = exchange(
+            server.address,
+            &format!("GET {path} HTTP/1.1\r\n{auth}"),
+            b"",
+        );
+        assert!(listed.starts_with("HTTP/1.1 200"), "{listed}");
+        assert_eq!(json(&listed)["maxBytes"], bytes);
+
+        if megabytes == "1" {
+            let post = format!("POST {path}/a.txt HTTP/1.1\r\n{auth}");
+            let full = vec![b'a'; bytes];
+            // One byte too many is refused from the length alone.
+            let refused = exchange(
+                server.address,
+                &format!("{post}Content-Length: {}\r\n", bytes + 1),
+                b"",
+            );
+            assert!(refused.starts_with("HTTP/1.1 413"), "{refused}");
+            assert!(refused.ends_with(r#"{"error":"too_large"}"#), "{refused}");
+
+            // Without a length the server counts.
+            let chunked = format!("{post}Transfer-Encoding: chunked\r\n");
+            let mut body = format!("{bytes:x}\r\n").into_bytes();
+            body.extend(&full);
+            let mut over = body.clone();
+            over.extend(b"\r\n1\r\na\r\n");
+            let refused = exchange(server.address, &chunked, &over);
+            assert!(refused.starts_with("HTTP/1.1 413"), "{refused}");
+            assert!(refused.ends_with(r#"{"error":"too_large"}"#), "{refused}");
+            let files = dir.path().join("data/attachments");
+            assert_eq!(fs::read_dir(&files).expect("directory").count(), 0);
+
+            body.extend(b"\r\n0\r\n\r\n");
+            let accepted = exchange(server.address, &chunked, &body);
+            assert!(accepted.starts_with("HTTP/1.1 201"), "{accepted}");
+            let accepted = exchange(
+                server.address,
+                &format!("{post}Content-Length: {bytes}\r\n"),
+                &full,
+            );
+            assert!(accepted.starts_with("HTTP/1.1 201"), "{accepted}");
+            assert_eq!(fs::read_dir(&files).expect("directory").count(), 2);
+        }
+        server.stop();
+    }
+}

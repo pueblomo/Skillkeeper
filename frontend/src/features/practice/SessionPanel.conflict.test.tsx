@@ -27,6 +27,7 @@ const running = {
   successCriteria: '',
   plannedMinutes: null,
   difficulty: null,
+  evidenceCount: 0,
 };
 
 it('explains a refused exercise start above the session that is running elsewhere', async () => {
