@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthPanel } from './features/auth/AuthPanel';
 import { CurriculumPanel } from './features/curriculum/CurriculumPanel';
+import { MasteryPanel } from './features/mastery/MasteryPanel';
 import { ExercisePanel } from './features/practice/ExercisePanel';
 import { SessionPanel } from './features/practice/SessionPanel';
 import { checkHealth } from './health';
@@ -71,7 +72,17 @@ export function App() {
         </section>
         <AuthPanel>
           {(account) => (
-            <CurriculumPanel key={account.userId} account={account}>
+            <CurriculumPanel
+              key={account.userId}
+              account={account}
+              detail={(competency, setDraft) => (
+                <MasteryPanel
+                  csrfToken={account.csrfToken}
+                  competency={competency}
+                  setDraft={setDraft}
+                />
+              )}
+            >
               {(competencies) => (
                 <SessionPanel account={account} competencies={competencies}>
                   {(session) => (

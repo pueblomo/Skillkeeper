@@ -21,6 +21,43 @@ export const recommendation = ({
     : sentence(requiredDimension) +
       (recommendedLevel === null ? '' : `, level ${recommendedLevel}`);
 
+/** By mastery level, 0 to 5. Stored assessments keep the number, so a new name relabels them. */
+export const levelNames = [
+  'Undiscovered',
+  'Novice',
+  'Apprentice',
+  'Practitioner',
+  'Advanced',
+  'Master',
+];
+export const levelDescriptions = [
+  'Known to be not yet learned',
+  'Understand basic concepts',
+  'Apply with guidance',
+  'Apply independently',
+  'Apply flexibly in varied contexts',
+  'Transfer, explain and adapt reliably',
+];
+
+export type Part = readonly [name: string, content: string];
+
+/** Named texts, without the empty ones. */
+export function Parts({ parts }: { parts: readonly Part[] }) {
+  return (
+    <dl>
+      {parts.map(
+        ([name, content]) =>
+          content && (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{content}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  );
+}
+
 export function Alert({ error, at }: { error: Failure; at: string }) {
   if (error?.at !== at) return null;
   return (

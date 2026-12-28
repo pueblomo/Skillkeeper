@@ -50,6 +50,7 @@ textarea:focus-visible,
 summary:focus-visible,
 h2:focus-visible,
 h3:focus-visible,
+h4:focus-visible,
 main:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
@@ -195,7 +196,8 @@ textarea {
 .curriculum > .status-card + .status-card {
   margin-top: 1.5rem;
 }
-.curriculum h3 {
+.curriculum h3,
+.curriculum h4 {
   font-size: 1rem;
   margin: 0 0 0.5rem;
 }
@@ -275,7 +277,8 @@ summary {
   min-height: 44px;
   cursor: pointer;
 }
-summary h3 {
+summary h3,
+summary h4 {
   display: inline;
 }
 summary .status-detail {
@@ -367,6 +370,45 @@ input:disabled::file-selector-button {
   background: var(--border);
   color: var(--text);
   cursor: default;
+}
+.mastery {
+  margin-top: 0.5rem;
+}
+.mastery > button {
+  margin-bottom: 0.75rem;
+}
+.mastery > button::before {
+  content: '▸ ' / '';
+}
+.mastery > button[aria-expanded='true']::before {
+  content: '▾ ' / '';
+}
+.mastery dl,
+.mastery .actions {
+  margin-bottom: 0.75rem;
+}
+/* These also have to win over .item-list. */
+.mastery .field-hint {
+  margin-top: 0.35rem;
+}
+.mastery .item-list > li {
+  display: block;
+  margin: 0;
+}
+.criterion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  column-gap: 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.criterion > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+.criterion > button {
+  justify-self: start;
 }
 .graph {
   height: min(24rem, 60vh);

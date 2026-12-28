@@ -94,7 +94,8 @@ Prefix /api/v1. JSON, stable error codes and validation details; pagination for 
 | POST | /exercises |
 | POST | /sessions |
 | POST | /sessions/{id}/complete |
-| POST | /assessments |
+| GET / PUT | /competencies/{id}/rubric |
+| GET / POST | /competencies/{id}/assessments |
 | GET | /recommendations |
 | POST | /reviews/{id}/complete |
 | POST | /quests |

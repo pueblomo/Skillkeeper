@@ -66,6 +66,11 @@ export function number(value: unknown): number {
   return value;
 }
 
+export function flag(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw new ApiFailure(200);
+  return value;
+}
+
 export function oneOf<T extends string>(
   options: readonly T[],
   value: unknown,

@@ -30,6 +30,7 @@ import {
   Alert,
   Choice,
   type Failure,
+  levelNames,
   recommendation,
   sentence,
   suffix,
@@ -50,7 +51,6 @@ const prerequisiteMessages: Record<string, string> = {
   conflict: 'The graph changed elsewhere and was reloaded. Try again.',
 };
 
-const levels = ['Novice', 'Apprentice', 'Practitioner', 'Advanced', 'Master'];
 /** One choice for both values, so a level without a dimension cannot be chosen. */
 const recommendations: (Recommendation & { label: string })[] = [
   {
@@ -64,7 +64,7 @@ const recommendations: (Recommendation & { label: string })[] = [
       requiredDimension,
       recommendedLevel: null,
     },
-    ...levels.map((name, index) => ({
+    ...levelNames.slice(1).map((name, index) => ({
       label: `${sentence(requiredDimension)}, level ${index + 1} (${name})`,
       requiredDimension,
       recommendedLevel: index + 1,
@@ -208,9 +208,18 @@ type Editing = { skill: Skill | null; competency: Competency | null };
 
 export function CurriculumPanel({
   account,
+  detail,
   children,
 }: {
   account: Account;
+  /**
+   * More about a competency, below it. While `setDraft` says that it holds typed text, the
+   * competency stays listed.
+   */
+  detail?: (
+    competency: Competency,
+    setDraft: (open: boolean) => void,
+  ) => ReactNode;
   /** Rendered last, once loaded, with every competency whatever its status. */
   children?: (competencies: Competency[]) => ReactNode;
 }) {
@@ -220,6 +229,7 @@ export function CurriculumPanel({
     skill: null,
     competency: null,
   });
+  const [drafts, setDrafts] = useState<string[]>([]);
   const {
     data,
     loadFailed,
@@ -280,6 +290,15 @@ export function CurriculumPanel({
     open({ [kind]: null });
   }
 
+  function setDraft(id: string, open: boolean) {
+    setDrafts((ids) =>
+      open ? [...ids, id] : ids.filter((other) => other !== id),
+    );
+    // Under another filter the competency leaves the list, with the button that had the focus.
+    if (!open)
+      focusAfter(() => (byId(`item-${id}`) ? null : byId('competencies')));
+  }
+
   const loadError = loadFailed && (
     <>
       <p className="form-error" role="alert">
@@ -314,13 +333,15 @@ export function CurriculumPanel({
       ? [{ ...edge, competency, prerequisite }]
       : [];
   });
-  // The edited item stays listed, so typed input is never lost.
+  // An item with an open form stays listed, so typed input is never lost.
   const shownSkills = skills.filter(
     (skill) => skill.status === view || skill.id === editing.skill?.id,
   );
   const shownCompetencies = competencies.filter(
     (competency) =>
-      competency.status === view || competency.id === editing.competency?.id,
+      competency.status === view ||
+      competency.id === editing.competency?.id ||
+      drafts.includes(competency.id),
   );
 
   function skillItem(skill: Skill) {
@@ -650,7 +671,7 @@ export function CurriculumPanel({
         {shownCompetencies.length ? (
           <ul className="item-list">
             {shownCompetencies.map((competency) => (
-              <li key={competency.id}>
+              <li key={competency.id} id={`${prefix}-item-${competency.id}`}>
                 {editing.competency?.id === competency.id ? (
                   <ItemForm
                     kind="competency"
@@ -669,6 +690,7 @@ export function CurriculumPanel({
                 ) : (
                   competencyItem(competency)
                 )}
+                {detail?.(competency, (open) => setDraft(competency.id, open))}
               </li>
             ))}
           </ul>

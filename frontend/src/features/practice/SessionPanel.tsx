@@ -20,12 +20,13 @@ import {
   Alert,
   Choice,
   type Failure,
+  Parts,
   sentence,
   TextField,
 } from '../../shared/ui/form';
 import { usePanel } from '../../shared/ui/usePanel';
 import { Evidence, type Upload } from './Evidence';
-import { CompetencyPicker, exerciseParts, Parts } from './parts';
+import { CompetencyPicker, exerciseParts } from './parts';
 
 const MAX_MINUTES = 1440;
 
