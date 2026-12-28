@@ -156,7 +156,8 @@ function Files({
                 aria-describedby={`${prefix}-hint`}
               />
               <p id={`${prefix}-hint`} className="field-hint">
-                {`${data.extensions.join(', ').toUpperCase()} up to ${sizeOf(data.maxBytes)}.`}
+                {`${data.extensions.join(', ').toUpperCase()} up to `}
+                <span>{`${sizeOf(data.maxBytes)}.`}</span>
               </p>
             </div>
             <Alert error={error} at="upload" />

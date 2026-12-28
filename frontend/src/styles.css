@@ -341,7 +341,8 @@ details.evidence {
 .evidence .field-hint {
   margin-top: 0.35rem;
 }
-.evidence li .status-detail {
+.evidence li .status-detail,
+.evidence .field-hint span {
   white-space: nowrap;
 }
 .evidence a {

@@ -38,16 +38,22 @@ Backend tests are in `backend/tests/attachments.rs` unless another file is named
 - In the same browser: no horizontal overflow at 1280, 375 and 320 px in light and dark with a 120-character name, all controls at least 44 px high, focus after upload, removal, failed retry and good retry, finishing and typing during a slow upload.
 - The UI tests can fail: without the `<details>` toggle handler all fail, without the focus target the removal test fails.
 - After the UI/UX fixes, in the same browser at 1280, 375 and 320 px: 8 px below the open summary (the focus ring needs 7), equal spacing in the running session and the history, sizes on one line, no overflow in light and dark. During an upload the file button has the colours of the disabled Upload button.
+- The size limit in the hint stays on one line at every hint width from 200 to 420 px, on a static page with the real `styles.css`. Before the fix it broke from 306 to 334 px.
 
 ## Resource impact
 An upload is streamed, so memory does not grow with the file. Disk use is bounded per file, not in total.
 
 ## Open findings
-none open. UI/UX review, round 1, all in `styles.css`:
+none open.
+
+UI/UX review, round 1, all in `styles.css`:
 - minor, focus ring over the text below the open section: fixed
 - nit, disabled file input looks enabled: fixed
 - nit, file size breaks between number and unit: fixed
 - nit, different spacing in the history: fixed
+
+UI/UX review, round 2:
+- nit, size limit in the hint breaks between number and unit: fixed in `Evidence.tsx` and `styles.css`
 
 ## Decisions made without the human
 - `receive` has no `headers` argument. The body's size hint already holds the `Content-Length`.
