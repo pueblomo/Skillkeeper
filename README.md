@@ -19,19 +19,19 @@ The learner owns their data and their learning path. A configurable Hermes Agent
 
 ## Documentation
 
-| Document                                                              | Purpose                                                                 |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [Product vision](docs/product/vision.md)                              | Scope, users, principles and decisions                                  |
-| [MVP specification](docs/product/mvp.md)                              | Epics, features, benefits, user stories and acceptance criteria         |
-| [Competency system](docs/product/competency-system.md)                | Skill graph, mastery, assessment and progression                        |
-| [User journeys and UX](docs/product/user-experience.md)               | Navigation, screens, interaction flows and design direction             |
-| [AI learning engine](docs/architecture/ai-learning-engine.md)         | Hermes integration, adaptive curriculum, recommendations and guardrails |
-| [Domain model](docs/architecture/domain-model.md)                     | Module ownership, entities, relationships and invariants                |
-| [Technical architecture](docs/architecture/technical-architecture.md) | Rust/Axum, SQLite, React, APIs, deployment and security                 |
-| [Architecture decisions](docs/architecture/decisions.md)              | Decision records and rationale                                          |
-| [Delivery roadmap](docs/engineering/roadmap.md)                       | Vertical slices, dependencies and MVP release scope                     |
-| [Quality gates](docs/engineering/quality-gates.md)                    | Engineering standards, tests, resource targets and release criteria     |
-| [Dependency maintenance](docs/engineering/dependency-maintenance.md)  | Scheduled dependency updates, security audits and review process        |
+| Document | Purpose |
+| --- | --- |
+| [Product vision](docs/product/vision.md) | Scope, users, principles and decisions |
+| [MVP specification](docs/product/mvp.md) | Epics, features, benefits, user stories and acceptance criteria |
+| [Competency system](docs/product/competency-system.md) | Skill graph, mastery, assessment and progression |
+| [User journeys and UX](docs/product/user-experience.md) | Navigation, screens, interaction flows and design direction |
+| [AI learning engine](docs/architecture/ai-learning-engine.md) | Hermes integration, adaptive curriculum, recommendations and guardrails |
+| [Domain model](docs/architecture/domain-model.md) | Module ownership, entities, relationships and invariants |
+| [Technical architecture](docs/architecture/technical-architecture.md) | Rust/Axum, SQLite, React, APIs, deployment and security |
+| [Architecture decisions](docs/architecture/decisions.md) | Decision records and rationale |
+| [Delivery roadmap](docs/engineering/roadmap.md) | Vertical slices, dependencies and MVP release scope |
+| [Quality gates](docs/engineering/quality-gates.md) | Engineering standards, tests, resource targets and release criteria |
+| [Dependency maintenance](docs/engineering/dependency-maintenance.md) | Scheduled dependency updates, security audits and review process |
 
 ## Proposed technology stack
 

@@ -1,4 +1,10 @@
-import { type FormEvent, useCallback, useRef, useState } from 'react';
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   attachmentUrl,
   type EvidenceFile,
@@ -27,6 +33,9 @@ function messageFor(status: number, at: string) {
   return messages[status] ?? 'Something went wrong. Try again.';
 }
 
+/** How an upload ended. `failure` is null when the file was added. */
+export type Upload = { name: string; failure: string | null };
+
 const MB = 1024 * 1024;
 
 /** "340 KB", "2.4 MB" or "25 MB". */
@@ -38,10 +47,14 @@ const sizeOf = (bytes: number) =>
 function Files({
   csrfToken,
   sessionId,
+  late,
+  onUpload,
   onCount,
 }: {
   csrfToken: string;
   sessionId: string;
+  late: Upload | undefined;
+  onUpload: (upload: Upload) => void;
   onCount: (count: number) => void;
 }) {
   const [message, setMessage] = useState('');
@@ -54,18 +67,20 @@ function Files({
     },
     [sessionId, onCount],
   );
-  const { data, loadFailed, error, pending, prefix, write, retry } = usePanel(
-    fetchFiles,
-    messageFor,
-  );
+  const { data, loadFailed, error, pending, prefix, reload, write, retry } =
+    usePanel(fetchFiles, messageFor);
 
-  function upload(event: FormEvent<HTMLFormElement>, maxBytes: number) {
+  useEffect(() => {
+    if (late && !late.failure) void reload();
+  }, [late, reload]);
+
+  async function upload(event: FormEvent<HTMLFormElement>, maxBytes: number) {
     event.preventDefault();
     const form = event.currentTarget;
     const file = input.current?.files?.[0];
     if (!file) return;
     setMessage(`Uploading ${file.name}…`);
-    void write(
+    const failure = await write(
       'upload',
       () => uploadEvidence(csrfToken, sessionId, file, maxBytes),
       () => {
@@ -74,6 +89,7 @@ function Files({
       },
       'file',
     );
+    onUpload({ name: file.name, failure });
   }
 
   function remove({ id, name }: EvidenceFile) {
@@ -143,7 +159,7 @@ function Files({
           ) : (
             <p className="status-detail">No files yet.</p>
           )}
-          <form onSubmit={(event) => upload(event, data.maxBytes)}>
+          <form onSubmit={(event) => void upload(event, data.maxBytes)}>
             <div className="field">
               <label htmlFor={`${prefix}-file`}>Add a file</label>
               <input
@@ -171,15 +187,23 @@ function Files({
   );
 }
 
-/** The files of a session, loaded when first opened. `count` is shown until then. */
+/**
+ * The files of a session, loaded when first opened. `count` is shown until then. `late` is an
+ * upload that another section of this session started: the files load again when it changes.
+ * `onUpload` is called even when this section is gone by then.
+ */
 export function Evidence({
   csrfToken,
   sessionId,
   count,
+  late,
+  onUpload,
 }: {
   csrfToken: string;
   sessionId: string;
   count: number;
+  late?: Upload | undefined;
+  onUpload: (upload: Upload) => void;
 }) {
   // Stays true, so a chosen file survives closing.
   const [opened, setOpened] = useState(false);
@@ -196,6 +220,8 @@ export function Evidence({
         <Files
           csrfToken={csrfToken}
           sessionId={sessionId}
+          late={late}
+          onUpload={onUpload}
           onCount={setLoaded}
         />
       )}

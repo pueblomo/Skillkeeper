@@ -29,8 +29,8 @@ Backend tests are in `backend/tests/attachments.rs` unless another file is named
 | 15 | owner in every query | another_users_ids_\* |
 | 16 | `identity::router` | evidence_needs_the_cookie_\* |
 | 17 | `store.rs`, migration 0006 | evidence_survives_a_restart_\* |
-| 18 | `Evidence.tsx`, `SessionPanel.tsx` | all groups, `e2e/auth.spec.ts` |
-| 19 | `Evidence.tsx` with its own `usePanel` | "explains a failure with …", "does not keep a session from being finished …" |
+| 18 | `Evidence.tsx`, `SessionPanel.tsx` | all groups, `e2e/auth.spec.ts`, `SessionPanel.lateUpload.test.tsx` |
+| 19 | `Evidence.tsx` with its own `usePanel` | "explains a failure with …", "does not keep a session from being finished …", `SessionPanel.lateUpload.test.tsx` |
 | 20 | `Evidence.tsx`, `styles.css` | loading, uploading and removing groups; width and themes in `e2e/auth.spec.ts` |
 
 ## Checked by hand
@@ -55,7 +55,13 @@ UI/UX review, round 1, all in `styles.css`:
 UI/UX review, round 2:
 - nit, size limit in the hint breaks between number and unit: fixed in `Evidence.tsx` and `styles.css`
 
+Code review, round 1:
+- major, an upload that ends after its session was saved is lost silently: fixed in `SessionPanel.tsx`, `Evidence.tsx` and `usePanel.ts`, tested in `SessionPanel.lateUpload.test.tsx`
+- nit, README table reformatted: fixed, the table is as on `main`
+
 ## Decisions made without the human
+- An upload that fails after its session was saved or abandoned is named in the practice panel, not in the closed history entry. A failure that was already visible before Save is repeated there, because the file is still missing. Requirement 19 in `spec.md` has this exception now.
+- `usePanel` ignores the answer of an older load. This also applies to the curriculum and exercise panels.
 - `receive` has no `headers` argument. The body's size hint already holds the `Content-Length`.
 - Creating and renaming a file are short blocking calls. Otherwise a cancelled request could leave a file behind.
 - A request body that breaks off is answered with 400 `invalid_input`, if the client is still there.

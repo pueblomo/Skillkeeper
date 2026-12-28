@@ -124,8 +124,13 @@ UI/UX: required
     - 404: "This session no longer exists." on upload, "This file is already removed." on remove. The remove alert sits above the list, because its entry may be gone.
     - A failed upload keeps the chosen file. Success resets the form.
     - Focus: after Upload it stays on the button; after Remove it moves to the file input.
+    - An upload can end after its session (review round 1). `usePanel.write` returns the failure's message and `Evidence` reports each upload through `onUpload`, also when it is unmounted. See step 11.
     - No label may contain "Show": the browser test looks that word up.
 11. **`SessionPanel.tsx`**: `Evidence` after `Parts` on the running session with `key={current.id}`, outside the finish form, and after `Parts` in `HistoryEntry`.
+    - It keeps the last upload of each running session, since Save does not wait for it (review round 1).
+    - Added: the sessions load again, so the history count is right. An open history entry loads its files again.
+    - Failed, and the session has ended: alert "{name} was not added to {title}. {message}" in the panel. It goes when a session starts or a file is added to that entry.
+    - `usePanel` ignores the answer of an older load, so a late list cannot bring an ended session back.
 12. **Frontend tests** in `SessionPanel.evidence.test.tsx`, through `SessionPanel` so the file loads before the build.
     - closed at first and no evidence request; opens, loads, lists (builder: confirm it can fail first, it relies on jsdom's `<details>` toggle)
     - load failure and retry; the session can still be finished
@@ -135,6 +140,7 @@ UI/UX: required
     - evidence in a history entry
     - typed reflection stays during and after an upload
     - focus (builder: confirm it can fail first)
+    - `SessionPanel.lateUpload.test.tsx` (builder): an upload that ends after its session was saved or abandoned
 13. **`e2e/auth.spec.ts`** (CI only): in the running Kata session upload a small text file, reload, download it and compare the bytes, finish, see "Evidence (1)" in the history entry.
 14. **README.** Status line. The setting. Files are in `attachments/` beside the database: back up both together, with the server stopped.
 

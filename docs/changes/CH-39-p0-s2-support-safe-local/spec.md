@@ -27,7 +27,7 @@ An **attachment** is a stored file with its metadata. **Evidence** is the link f
 16. All routes need the session cookie (else 401). Upload and remove need the CSRF header (else 403), and a refused request stores nothing.
 17. Files, metadata and links survive a server restart.
 18. The UI lets the user add, download and remove evidence on the running session, also while the finish form is open, and on every history entry. It shows how many files a session has.
-19. A failed evidence load, upload or removal shows its message in the evidence section only. Finish, Save and typed text are not affected.
+19. A failed evidence load, upload or removal shows its message in the evidence section only. Exception: an upload that fails after its session was saved or abandoned is named in the practice panel, because its section is gone. Finish, Save and typed text are not affected.
 20. The UI has loading, empty, load error, uploading and write error states. It works by keyboard, at 375 px width, in light and dark theme.
 
 ## Design
