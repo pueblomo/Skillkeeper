@@ -387,6 +387,12 @@ input:disabled::file-selector-button {
 .mastery .actions {
   margin-bottom: 0.75rem;
 }
+.mastery dl + h4 {
+  margin-top: 1.5rem;
+}
+.mastery select {
+  text-overflow: ellipsis;
+}
 /* These also have to win over .item-list. */
 .mastery .field-hint {
   margin-top: 0.35rem;

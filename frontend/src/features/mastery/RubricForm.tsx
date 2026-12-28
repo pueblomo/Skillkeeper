@@ -56,7 +56,10 @@ export function RubricForm({
 
   function add() {
     const above = rows.at(-1);
-    const dimension = above?.dimension ?? allowed[0] ?? 'UNDERSTANDING';
+    const dimension =
+      allowed.find((option) => option === above?.dimension) ??
+      allowed[0] ??
+      'UNDERSTANDING';
     setRows([
       ...rows,
       {
@@ -117,7 +120,10 @@ export function RubricForm({
                 {dimensions
                   .filter(
                     (option) =>
-                      allowed.includes(option) || option === row.offered,
+                      allowed.includes(option) ||
+                      option === row.offered ||
+                      // Chosen before the type changed.
+                      option === row.dimension,
                   )
                   .map((option) => (
                     <option key={option} value={option}>

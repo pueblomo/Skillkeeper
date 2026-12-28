@@ -17,20 +17,22 @@ Evidence of an assessment is a text (a description or a link), shown as plain te
 | 5, 6, 9, 10 what can be assessed | `mastery/domain.rs`, `mastery/api.rs` | types, bounds, invalid and unconfirmed assessments |
 | 7, 8 current level, `null` is not 0 | `mastery/domain.rs` `current`, `mastery/repository.rs` `history` | unassessed, latest counts; page: "not assessed" |
 | 11, 12 own copy of the criteria | `mastery/repository.rs` `confirm` | copy survives rubric, name, type and status changes |
-| 13, 14, 18 add only, no duplicates, one event | `confirm` in one `BEGIN IMMEDIATE` transaction | 405 on other methods, repeated and simultaneous requests, events |
+| 13, 14, 18 add only, no duplicates, one event | `confirm` in one `BEGIN IMMEDIATE` transaction | 405 on other methods, repeated and simultaneous requests, events; `backend/tests/mastery_event.rs`: a failing event insert stores nothing |
 | 15 practice and time change nothing | nothing in `practice` touches these tables | every session result, abandon, ten years back |
 | 16, 17 owner, session, CSRF | `owner_id` in every query, composite foreign keys, `identity::router` | second user on all four routes, mixed-owner inserts, 401 and 403 |
-| 19–23 page | `features/mastery/`, `CurriculumPanel.tsx`, `App.tsx` | `App.mastery.test.tsx`, `App.mastery.focus.test.tsx` |
+| 19–23 page | `features/mastery/`, `CurriculumPanel.tsx`, `App.tsx` | `App.mastery.test.tsx`, `App.mastery.focus.test.tsx`, `App.mastery.rubric.test.tsx` |
 | 24 keyboard and 375 px | same, `styles.css` | focus tests, `frontend/e2e/auth.spec.ts` |
 
 ## Checks run locally
-- `cargo test --locked --offline --workspace --all-features`: all pass, 17 of them in `tests/mastery.rs`.
+- `cargo test --locked --offline --workspace --all-features`: all pass, 17 of them in `tests/mastery.rs` and 1 in `tests/mastery_event.rs`.
 - `cargo fmt --check` and both clippy checks: clean.
-- `vitest run` with coverage: 264 pass, 99.74 % lines, 95.16 % branches.
+- `vitest run` with coverage: 266 pass, 99.74 % lines, 95.34 % branches.
 - Prettier, ESLint, `tsc -b`, `vite build`, `gates.py policy` and the CI script tests: pass.
-- The three Playwright tests ran against the real server (debug build) with the locally cached Chromium, not the version CI installs: all pass.
-- In that browser, the focus table of `design.md` for the forms, and no sideways scrolling at 375 and 1280 px in light and dark, including a 300-character criterion without spaces.
+- Round 1 only, not repeated after the review fixes: the three Playwright tests ran against the real server (debug build) with the locally cached Chromium, not the version CI installs: all pass.
+- Also round 1: in that browser, the focus table of `design.md` for the forms, and no sideways scrolling at 375 and 1280 px in light and dark, including a 300-character criterion without spaces.
 - Each focus test was seen failing with its focus code removed.
+- After the review fixes, in the cached Chromium with a stubbed API, at 375 and 1280 px in light and dark: 24 px above the second dimension against 12 px between levels, a long level text ends in "…" before the arrow, no sideways scrolling.
+- The two new rubric tests failed before the fix. The new event test fails when the event is written after the commit.
 - Not run locally: dependency audits, CodeQL, Gitleaks, image build, Rust coverage. They are CI only.
 
 ## Security, dependencies, resources
@@ -41,7 +43,16 @@ Evidence of an assessment is a text (a description or a link), shown as plain te
 - The start page sends no extra requests. The mastery part loads two when first opened.
 
 ## Open findings
-none
+None open, none declined. Round 1:
+
+`review.md`
+- 1, minor, "Add criterion" copies a dimension the type does not allow: fixed. It copies only an allowed one.
+- 2, minor, the rubric editor shows one dimension and saves another: fixed. The row's current value is always offered.
+- 3, minor, no test for one transaction: fixed. `backend/tests/mastery_event.rs` makes the event insert fail.
+
+`design-review.md`
+- 1, minor, the second dimension looks like one more level: fixed. More space above it.
+- 2, minor, the chosen level is cut off at 375 px: fixed. It ends in "…".
 
 ## Decisions made without the human
 - `http.ts` got a small guard `flag` for booleans, because `met` is the first boolean in a list the page reads.
@@ -50,4 +61,5 @@ none
 - Ticks are cleared when another dimension is chosen in step 1. Level, notes and evidence stay.
 
 ## Follow-ups
+- If the reload after a 409 on Confirm fails, the page says both "Could not load the mastery." and that the data "were reloaded". Nothing wrong is stored. Reword both, here and for the prerequisites.
 - Files as evidence of an assessment. Today files can only be linked to practice sessions. A migration can add a link table without touching stored assessments.
