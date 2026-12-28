@@ -357,7 +357,7 @@ fn the_upload_limit_is_reported_and_enforced() {
             &format!("GET {path} HTTP/1.1\r\n{auth}"),
             b"",
         );
-        assert!(listed.starts_with("HTTP/1.1 200"), "{listed}");
+        assert!(listed.starts_with("HTTP/1.1 200"));
         assert_eq!(json(&listed)["maxBytes"], bytes);
 
         if megabytes == "1" {
@@ -369,8 +369,8 @@ fn the_upload_limit_is_reported_and_enforced() {
                 &format!("{post}Content-Length: {}\r\n", bytes + 1),
                 b"",
             );
-            assert!(refused.starts_with("HTTP/1.1 413"), "{refused}");
-            assert!(refused.ends_with(r#"{"error":"too_large"}"#), "{refused}");
+            assert!(refused.starts_with("HTTP/1.1 413"));
+            assert!(refused.ends_with(r#"{"error":"too_large"}"#));
 
             // Without a length the server counts.
             let chunked = format!("{post}Transfer-Encoding: chunked\r\n");
@@ -379,20 +379,20 @@ fn the_upload_limit_is_reported_and_enforced() {
             let mut over = body.clone();
             over.extend(b"\r\n1\r\na\r\n");
             let refused = exchange(server.address, &chunked, &over);
-            assert!(refused.starts_with("HTTP/1.1 413"), "{refused}");
-            assert!(refused.ends_with(r#"{"error":"too_large"}"#), "{refused}");
+            assert!(refused.starts_with("HTTP/1.1 413"));
+            assert!(refused.ends_with(r#"{"error":"too_large"}"#));
             let files = dir.path().join("data/attachments");
             assert_eq!(fs::read_dir(&files).expect("directory").count(), 0);
 
             body.extend(b"\r\n0\r\n\r\n");
             let accepted = exchange(server.address, &chunked, &body);
-            assert!(accepted.starts_with("HTTP/1.1 201"), "{accepted}");
+            assert!(accepted.starts_with("HTTP/1.1 201"));
             let accepted = exchange(
                 server.address,
                 &format!("{post}Content-Length: {bytes}\r\n"),
                 &full,
             );
-            assert!(accepted.starts_with("HTTP/1.1 201"), "{accepted}");
+            assert!(accepted.starts_with("HTTP/1.1 201"));
             assert_eq!(fs::read_dir(&files).expect("directory").count(), 2);
         }
         server.stop();
