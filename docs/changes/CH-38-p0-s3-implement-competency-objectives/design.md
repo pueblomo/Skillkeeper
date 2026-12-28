@@ -63,8 +63,8 @@ Labels and messages are fixed in `plan.md` step 11 and in the locked tests. This
 | Any other refusal | The pressed button |
 | Retry succeeds | The first level heading |
 
-Three traps:
-- **Review.** `usePanel` moves focus only when it is on `body` or on a disabled button. "Review" is hidden here, not removed, so a browser can still report it as focused at that moment. Do not use `focusAfter` for this step. Let step 2 focus its heading in a mount effect. jsdom does not show this problem; the browser test does.
+Three things to watch:
+- **Review.** `usePanel` moves focus only when it is on `body` or on a disabled button. "Review" is hidden here, not removed. Chromium 149 then reports `body` (checked); other browsers were not checked. Prefer a mount effect in step 2 that focuses its heading: it does not depend on this.
 - **`autoFocus`.** React applies it to form controls and buttons, but not to a heading.
 - **Filter.** If a draft kept the competency listed and the form closes, the item may leave the list. Then focus goes to the "Competencies" heading, through `focusAfter` in `CurriculumPanel`. Do this only when the item's status differs from the filter, so it never competes with the target above.
 
@@ -183,7 +183,7 @@ Add before `.graph`, and nothing more unless the browser shows a need:
 
 ## Verification
 
-**How.** Chromium for Playwright is installed locally. Run the frontend dev server and stub `/api/v1` and `/health` with `page.route`, using the data of `frontend/src/App.mastery.test.tsx`. Keep the script outside the repository. The full journey in `frontend/e2e/auth.spec.ts` runs in CI.
+**How.** The cached Playwright Chromium is revision 1228, while the installed Playwright expects 1260. So a local script must pass `executablePath` to `chromium.launch`; this was tried and starts. The binary is `~/Library/Caches/ms-playwright/chromium_headless_shell-1228/chrome-headless-shell-mac-arm64/chrome-headless-shell`. Run the frontend dev server and stub `/api/v1` and `/health` with `page.route`, using the data of `frontend/src/App.mastery.test.tsx`. Keep the script outside the repository. The full journey in `frontend/e2e/auth.spec.ts` runs in CI.
 
 **Sizes and themes.** 375 × 812 and 1280 × 800, each in light and dark. Screenshot: closed, overview with criteria in both dimensions, rubric editor with 3 rows, step 1, step 2, open history.
 
