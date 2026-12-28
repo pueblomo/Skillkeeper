@@ -54,6 +54,9 @@ Tried on a copy outside the repo with CodeQL 2.27.7, the version CI used, and th
 - before: the 8 errors above
 - with both changes: `gates.py sarif` passes without blocking results, and all 9 tests in `process.rs` pass
 
+Code review, run 330 round 1:
+- minor, the same seven assertions in `backend/tests/process.rs`: declined: they are the tester's locked lines, and no human approval came with this round. It stays open until a human approves the change above. The rule and the gate are not touched.
+
 UI/UX review, round 1, all in `styles.css`:
 - minor, focus ring over the text below the open section: fixed
 - nit, disabled file input looks enabled: fixed
