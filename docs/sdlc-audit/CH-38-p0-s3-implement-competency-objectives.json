@@ -1,7 +1,7 @@
 {
   "avoided_rounds": 0,
   "dropped_findings": 0,
-  "escaped": null,
+  "escaped": 1,
   "failed_checks": [],
   "human_comments": 3,
   "id": "CH-38-p0-s3-implement-competency-objectives",
@@ -12,8 +12,10 @@
     "claude"
   ],
   "questions": 3,
-  "rejection_reasons": null,
-  "rejections": 0,
+  "rejection_reasons": [
+    "defect"
+  ],
+  "rejections": 1,
   "runs": [
     {
       "cycle": 0,
@@ -255,6 +257,77 @@
           "cache_write": 87085,
           "input": 12,
           "output": 5608,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 596000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 694023,
+          "cache_write": 68820,
+          "input": 20,
+          "output": 5610,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "failed_check": null,
+      "ms": 79000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 1,
+      "ms": 21000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 168187,
+          "cache_write": 32274,
+          "input": 8,
+          "output": 1724,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 229000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 739504,
+          "cache_write": 132612,
+          "input": 16,
+          "output": 9529,
           "runs": 1
         }
       }
