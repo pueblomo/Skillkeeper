@@ -37,17 +37,23 @@ Backend tests are in `backend/tests/attachments.rs` unless another file is named
 - The browser tests ran locally against the release build with an older installed Chromium (1228 instead of 1260), through a config outside the repo: 3 passed.
 - In the same browser: no horizontal overflow at 1280, 375 and 320 px in light and dark with a 120-character name, all controls at least 44 px high, focus after upload, removal, failed retry and good retry, finishing and typing during a slow upload.
 - The UI tests can fail: without the `<details>` toggle handler all fail, without the focus target the removal test fails.
+- After the UI/UX fixes, in the same browser at 1280, 375 and 320 px: 8 px below the open summary (the focus ring needs 7), equal spacing in the running session and the history, sizes on one line, no overflow in light and dark. During an upload the file button has the colours of the disabled Upload button.
 
 ## Resource impact
 An upload is streamed, so memory does not grow with the file. Disk use is bounded per file, not in total.
 
 ## Open findings
-none
+none open. UI/UX review, round 1, all in `styles.css`:
+- minor, focus ring over the text below the open section: fixed
+- nit, disabled file input looks enabled: fixed
+- nit, file size breaks between number and unit: fixed
+- nit, different spacing in the history: fixed
 
 ## Decisions made without the human
 - `receive` has no `headers` argument. The body's size hint already holds the `Content-Length`.
 - Creating and renaming a file are short blocking calls. Otherwise a cancelled request could leave a file behind.
 - A request body that breaks off is answered with 400 `invalid_input`, if the client is still there.
+- `styles.css` has a few rules more than `design.md` lists. The UI/UX review asked for them.
 
 ## Follow-ups
 - Issue #29: backup, export and reconciling complete files that have no database row.

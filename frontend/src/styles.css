@@ -307,12 +307,24 @@ dd {
 .history > summary {
   padding-block: 0.6rem;
 }
-.evidence {
+/* These margins also have to win inside the history's .item-list. */
+details.evidence {
   margin-bottom: 1rem;
+}
+.evidence p.form-error,
+.evidence p.status-detail {
+  margin-bottom: 1rem;
+}
+.evidence ul.item-list {
+  margin-bottom: 1.5rem;
 }
 .evidence > summary {
   padding-block: 0.6rem;
   font-weight: 600;
+}
+/* Room for the focus ring. */
+.evidence[open] > summary {
+  margin-bottom: 0.5rem;
 }
 .evidence .item-list > li {
   display: flex;
@@ -328,6 +340,9 @@ dd {
 }
 .evidence .field-hint {
   margin-top: 0.35rem;
+}
+.evidence li .status-detail {
+  white-space: nowrap;
 }
 .evidence a {
   color: var(--accent);
@@ -346,6 +361,11 @@ input::file-selector-button {
   background: transparent;
   color: var(--accent);
   cursor: pointer;
+}
+input:disabled::file-selector-button {
+  background: var(--border);
+  color: var(--text);
+  cursor: default;
 }
 .graph {
   height: min(24rem, 60vh);
