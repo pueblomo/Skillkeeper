@@ -33,7 +33,9 @@ Evidence of an assessment is a text (a description or a link), shown as plain te
 - Each focus test was seen failing with its focus code removed.
 - After the review fixes, in the cached Chromium with a stubbed API, at 375 and 1280 px in light and dark: 24 px above the second dimension against 12 px between levels, a long level text ends in "…" before the arrow, no sideways scrolling.
 - The two new rubric tests failed before the fix. The new event test fails when the event is written after the commit.
-- Not run locally: dependency audits, CodeQL, Gitleaks, image build, Rust coverage. They are CI only.
+- CodeQL (rust) 2.27.7, the version CI used, with `security-extended`, on copies outside the repo. Before the CI fix: `gates.py sarif` fails with the one finding CI reported. After it: no blocking results.
+- After the CI fix only `tests/mastery_event.rs`, `cargo fmt --check` and clippy (all targets) were run again: all pass.
+- Not run locally: dependency audits, CodeQL (javascript-typescript), Gitleaks, image build, Rust coverage. They are CI only.
 
 ## Security, dependencies, resources
 - No new dependency and no lockfile change.
@@ -53,6 +55,9 @@ None open, none declined. Round 1:
 `design-review.md`
 - 1, minor, the second dimension looks like one more level: fixed. More space above it.
 - 2, minor, the chosen level is cut off at 375 px: fixed. It ends in "…".
+
+CI, CodeQL (rust)
+- `rust/cleartext-logging` (7.5), `backend/tests/mastery_event.rs` 76: fixed. Test code only. An assertion message printed the setup answer, which holds the CSRF token. It now prints only the status; what it checks is the same.
 
 ## Decisions made without the human
 - `http.ts` got a small guard `flag` for booleans, because `met` is the first boolean in a list the page reads.

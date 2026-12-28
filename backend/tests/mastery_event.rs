@@ -73,7 +73,7 @@ async fn an_assessment_without_its_event_is_not_stored() {
     let body = json!({"setupToken": TOKEN, "username": "alice", "password": password});
     let (status, cookie, account) =
         send(&router, "POST", "/api/v1/auth/setup", ("", ""), &body).await;
-    assert!(status.is_success(), "{status} {account}");
+    assert!(status.is_success(), "{status}");
     let login = (
         cookie.as_str(),
         account["csrfToken"].as_str().expect("token"),
