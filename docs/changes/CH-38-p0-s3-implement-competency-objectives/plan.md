@@ -1,7 +1,7 @@
 ---
 id: CH-38-p0-s3-implement-competency-objectives
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Competency objectives, rubrics and confirmed mastery — plan
