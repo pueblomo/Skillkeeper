@@ -72,7 +72,8 @@ UI/UX: required
 2. **`attachments/domain.rs`** with unit tests: every extension in upper and lower case, no extension, `.svg`, `.html`, `a.png.exe`; right, wrong and too short heads.
 3. **`attachments/store.rs`**: `Attachments`, cloneable, with pool, directory, size limit and idle time (60 s).
    - `open(pool, max_bytes) -> io::Result`: the directory is `attachments` beside the database file. Create it. Delete only files ending in `.part`.
-   - `receive(name, headers, body)`: name via `text::name`, then refuse `/` and `\`; type; `Content-Length` above the limit is 413 at once.
+   - `receive(name, body)`: name via `text::name`, then refuse `/` and `\`; type; `Content-Length` above the limit is 413 at once. Built without the planned `headers` argument: the body's `size_hint` already carries the `Content-Length`.
+   - Creating and renaming use blocking `std::fs` calls: a request cancelled while another thread does them could leave a file that no guard deletes.
    - Read with `std::future::poll_fn` and `axum::body::HttpBody::poll_frame`, each frame inside `tokio::time::timeout`. Check the size before each write. Hash with `sha2`. Keep the first 12 bytes. For text, look for a NUL byte in every chunk.
    - Then: 0 bytes is 400, wrong content is 415. Call `flush()` before `sync_all()`: tokio's `sync_all` alone hides a failed write. Rename, sync the directory.
    - The result holds the metadata and a guard. The guard's `Drop` deletes its current path, `.part` or final. `keep()` releases it.

@@ -1,0 +1,53 @@
+CH-39-p0-s2-support-safe-local: Safe local attachments and learning evidence
+
+## Summary
+Learners can add files to a practice session, download them and remove them. A new backend module `attachments` stores the bytes in the data directory and the metadata in SQLite. The practice module links them to sessions, and foreign keys keep referenced files safe, also for later modules. No new dependency.
+
+Plan: `docs/changes/CH-39-p0-s2-support-safe-local/plan.md`
+
+Needs owner review: migration 0006, `Cargo.toml` (more features of the existing `tokio`, `Cargo.lock` unchanged) and `compose.yml` (`SKILLKEEPER_MAX_UPLOAD_MB`, default 25). Back up `/data` before upgrading: the old binary rejects a database with migration 0006.
+
+## Requirements
+Backend tests are in `backend/tests/attachments.rs` unless another file is named. UI tests are in `SessionPanel.evidence.test.tsx`.
+
+| # | Code | Test |
+| - | ---- | ---- |
+| 1 | `session/evidence.rs` add | every_supported_type_\*, ended_sessions_\* |
+| 2 | `attachments/store.rs` receive | ids_are_random_\*, invalid_names_\*, another_users_ids_\* |
+| 3 | migration 0006, `attachments/repository.rs` record | every_supported_type_\*, ids_are_random_\* |
+| 4 | `store.rs` receive | a_broken_upload_\* (bytes reach the disk before the request ends) |
+| 5 | `main.rs`, `lib.rs` | `process.rs` a_bad_upload_limit_\*, the_upload_limit_\* |
+| 6 | `store.rs` receive | a_file_may_have_exactly_\*, `process.rs` the_upload_limit_\* |
+| 7 | `attachments/domain.rs` | unsupported_types_\*, unit tests in `domain.rs` |
+| 8 | `store.rs` receive | invalid_names_\*, names_are_trimmed_\* |
+| 9 | `store.rs` `Unfinished` | a_broken_upload_\*, a_cancelled_upload_\*, `store.rs` a_stalled_upload_\* |
+| 10 | `store.rs` open | evidence_survives_a_restart_\* |
+| 11 | `attachments/api.rs` | every_supported_type_\*, names_are_trimmed_\* |
+| 12 | `attachments/api.rs` | a_missing_file_\* |
+| 13 | `evidence.rs` remove, `repository.rs` release | removing_evidence_\*, a_file_stays_\* |
+| 14 | migration 0006 | the_database_protects_\* |
+| 15 | owner in every query | another_users_ids_\* |
+| 16 | `identity::router` | evidence_needs_the_cookie_\* |
+| 17 | `store.rs`, migration 0006 | evidence_survives_a_restart_\* |
+| 18 | `Evidence.tsx`, `SessionPanel.tsx` | all groups, `e2e/auth.spec.ts` |
+| 19 | `Evidence.tsx` with its own `usePanel` | "explains a failure with …", "does not keep a session from being finished …" |
+| 20 | `Evidence.tsx`, `styles.css` | loading, uploading and removing groups; width and themes in `e2e/auth.spec.ts` |
+
+## Checked by hand
+- The browser tests ran locally against the release build with an older installed Chromium (1228 instead of 1260), through a config outside the repo: 3 passed.
+- In the same browser: no horizontal overflow at 1280, 375 and 320 px in light and dark with a 120-character name, all controls at least 44 px high, focus after upload, removal, failed retry and good retry, finishing and typing during a slow upload.
+- The UI tests can fail: without the `<details>` toggle handler all fail, without the focus target the removal test fails.
+
+## Resource impact
+An upload is streamed, so memory does not grow with the file. Disk use is bounded per file, not in total.
+
+## Open findings
+none
+
+## Decisions made without the human
+- `receive` has no `headers` argument. The body's size hint already holds the `Content-Length`.
+- Creating and renaming a file are short blocking calls. Otherwise a cancelled request could leave a file behind.
+- A request body that breaks off is answered with 400 `invalid_input`, if the client is still there.
+
+## Follow-ups
+- Issue #29: backup, export and reconciling complete files that have no database row.
