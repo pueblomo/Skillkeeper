@@ -44,7 +44,15 @@ Backend tests are in `backend/tests/attachments.rs` unless another file is named
 An upload is streamed, so memory does not grow with the file. Disk use is bounded per file, not in total.
 
 ## Open findings
-none open.
+CI, CodeQL (rust), 8 `rust/log-injection` errors. All are in test code, none in the product. An assertion message prints a server answer that the test read from a raw socket.
+- error, `backend/src/attachments/store.rs` 206: fixed, the message is gone
+- error, 7 places in `backend/tests/process.rs` (lines 360, 372, 373, 382, 383, 389, 395): **open, needs human approval**. These are the tester's locked lines, so the builder may not change them. CodeQL (rust) stays red until then.
+
+The change to approve in `the_upload_limit_is_reported_and_enforced`: remove the message argument (`"{listed}"`, `"{refused}"`, `"{accepted}"`) from these seven `assert!` calls. What they check stays the same. The older tests in this file already assert on answers without a message.
+
+Tried on a copy outside the repo with CodeQL 2.27.7, the version CI used, and the `security-extended` queries:
+- before: the 8 errors above
+- with both changes: `gates.py sarif` passes without blocking results, and all 9 tests in `process.rs` pass
 
 UI/UX review, round 1, all in `styles.css`:
 - minor, focus ring over the text below the open section: fixed

@@ -203,7 +203,7 @@ mod tests {
             .await?;
         let mut response = String::new();
         client.read_to_string(&mut response).await?;
-        assert!(response.starts_with("HTTP/1.1 408"), "{response}");
+        assert!(response.starts_with("HTTP/1.1 408"));
         assert!(response.ends_with(r#"{"error":"upload_timeout"}"#));
         assert_eq!(fs::read_dir(data.path().join("attachments"))?.count(), 0);
         Ok(())
