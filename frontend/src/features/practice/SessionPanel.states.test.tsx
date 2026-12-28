@@ -24,6 +24,7 @@ const session = (status: string) => ({
   successCriteria: '',
   plannedMinutes: null,
   difficulty: null,
+  evidenceCount: 0,
 });
 
 /** Lists `before`, and `after` once a write was answered with `status`. */

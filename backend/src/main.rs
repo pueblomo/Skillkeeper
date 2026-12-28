@@ -1,4 +1,7 @@
-use skillkeeper::{AuthSettings, Config, DEFAULT_DATA_DIR, app, identity, open_database};
+use skillkeeper::{
+    AuthSettings, Config, DEFAULT_DATA_DIR, DEFAULT_MAX_UPLOAD_MB, app_with_uploads, identity,
+    open_database,
+};
 use std::{env, error::Error, future::Future, io, path::PathBuf};
 use tokio::net::TcpListener;
 
@@ -28,6 +31,14 @@ async fn main() -> Result<(), Box<dyn Error>> {
         Some("false") => false,
         Some(_) => return Err("SKILLKEEPER_COOKIE_SECURE must be `true` or `false`".into()),
     };
+    let max_upload_mb = match variable("SKILLKEEPER_MAX_UPLOAD_MB")? {
+        None => DEFAULT_MAX_UPLOAD_MB,
+        Some(value) => value
+            .parse()
+            .ok()
+            .filter(|megabytes| (1..=1024).contains(megabytes))
+            .ok_or("SKILLKEEPER_MAX_UPLOAD_MB must be a whole number from 1 to 1024")?,
+    };
     let data_dir = env::var_os("SKILLKEEPER_DATA_DIR")
         .map_or_else(|| PathBuf::from(DEFAULT_DATA_DIR), PathBuf::from);
     let pool = open_database(&data_dir)
@@ -41,7 +52,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
         setup_token,
         secure_cookies,
     };
-    let router = app(&config.static_dir, auth)?;
+    let router = app_with_uploads(&config.static_dir, auth, max_upload_mb)?;
     let listener = TcpListener::bind(config.bind).await?;
     let shutdown = shutdown_signal()?;
     eprintln!("Skillkeeper listening on {}", listener.local_addr()?);

@@ -1,6 +1,7 @@
 //! HTTP entry point for Skillkeeper. Skills and competencies live in `curriculum`,
-//! exercises and practice sessions in `practice`.
+//! exercises and practice sessions in `practice`, uploaded files in `attachments`.
 
+mod attachments;
 mod curriculum;
 mod database;
 pub mod identity;
@@ -11,6 +12,7 @@ mod web;
 pub use database::open_database;
 pub use identity::AuthSettings;
 
+use attachments::Attachments;
 use axum::{
     Json, Router,
     http::{HeaderName, HeaderValue, StatusCode, header},
@@ -31,6 +33,7 @@ use tower_http::{
 pub const DEFAULT_BIND: &str = "127.0.0.1:8080";
 pub const DEFAULT_STATIC_DIR: &str = "../frontend/dist";
 pub const DEFAULT_DATA_DIR: &str = "../data";
+pub const DEFAULT_MAX_UPLOAD_MB: u64 = 25;
 
 /// The bind address is loopback-only unless explicitly configured otherwise.
 #[derive(Debug, PartialEq, Eq)]
@@ -60,9 +63,19 @@ async fn health() -> impl IntoResponse {
     )
 }
 
-/// Build the HTTP service. Only the compiled index and assets are served, not the data volume.
-/// Missing frontend builds are a startup error instead of a misleading healthy deployment.
+/// [`app_with_uploads`] with the default upload limit.
 pub fn app(static_dir: &Path, auth: AuthSettings) -> io::Result<Router> {
+    app_with_uploads(static_dir, auth, DEFAULT_MAX_UPLOAD_MB)
+}
+
+/// Build the HTTP service. Only the compiled index and assets are served as static files, not the
+/// data volume.
+/// Missing frontend builds are a startup error instead of a misleading healthy deployment.
+pub fn app_with_uploads(
+    static_dir: &Path,
+    auth: AuthSettings,
+    max_upload_mb: u64,
+) -> io::Result<Router> {
     let index = static_dir.join("index.html");
     let metadata = index.metadata()?;
     if !metadata.is_file() || metadata.len() == 0 {
@@ -72,7 +85,10 @@ pub fn app(static_dir: &Path, auth: AuthSettings) -> io::Result<Router> {
         ));
     }
 
-    let features = curriculum::router(auth.pool.clone()).merge(practice::router(auth.pool.clone()));
+    let attachments = Attachments::open(auth.pool.clone(), max_upload_mb * 1024 * 1024)?;
+    let features = curriculum::router(auth.pool.clone())
+        .merge(practice::router(auth.pool.clone(), attachments.clone()))
+        .merge(attachments::router(attachments));
     Ok(Router::new()
         .route("/health", get(health))
         .route_service("/", ServeFile::new(index))

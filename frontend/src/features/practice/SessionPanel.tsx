@@ -24,6 +24,7 @@ import {
   TextField,
 } from '../../shared/ui/form';
 import { usePanel } from '../../shared/ui/usePanel';
+import { Evidence, type Upload } from './Evidence';
 import { CompetencyPicker, exerciseParts, Parts } from './parts';
 
 const MAX_MINUTES = 1440;
@@ -184,11 +185,17 @@ function FinishForm({
 }
 
 function HistoryEntry({
+  csrfToken,
   session,
   competencies,
+  late,
+  onUpload,
 }: {
+  csrfToken: string;
   session: Session;
   competencies: Competency[];
+  late: Upload | undefined;
+  onUpload: (upload: Upload) => void;
 }) {
   const date = new Date(session.startedAt * 1000).toLocaleDateString(
     undefined,
@@ -215,6 +222,13 @@ function HistoryEntry({
           ...exerciseParts(session, competencies),
         ]}
       />
+      <Evidence
+        csrfToken={csrfToken}
+        sessionId={session.id}
+        count={session.evidenceCount}
+        late={late}
+        onUpload={onUpload}
+      />
     </details>
   );
 }
@@ -240,6 +254,8 @@ export function SessionPanel({
     minutes: number | null;
   } | null>(null);
   const [message, setMessage] = useState('');
+  // The last upload of each session from its running section, which may be gone when it ends.
+  const [uploads, setUploads] = useState<Record<string, Upload>>({});
   const {
     data: sessions,
     loadFailed,
@@ -249,6 +265,7 @@ export function SessionPanel({
     prefix,
     byId,
     focusAfter,
+    reload,
     write,
     retry,
   } = usePanel(listSessions, messageFor);
@@ -260,8 +277,42 @@ export function SessionPanel({
     error && (current ? error.at.startsWith('start') : error.at === 'abandon');
   const ended = (sessions ?? []).filter(({ status }) => status !== 'STARTED');
 
+  // Seen in its own section while the session is running.
+  const lost = ended.flatMap((session) => {
+    const upload = uploads[session.id];
+    return upload?.failure && session.id !== current?.id
+      ? [
+          {
+            id: session.id,
+            text: `${upload.name} was not added to the ended session ${titleOf(session)}. ${upload.failure}`,
+          },
+        ]
+      : [];
+  });
+
+  function uploaded(id: string, upload: Upload) {
+    setUploads((before) => ({ ...before, [id]: upload }));
+    // The section may be gone, so the count comes from the sessions.
+    if (!upload.failure) void reload();
+  }
+
+  /** Before a session ends: a failure so far was seen in its section, only a later one is lost. */
+  function forget(id: string) {
+    setUploads((before) =>
+      Object.fromEntries(Object.entries(before).filter(([key]) => key !== id)),
+    );
+  }
+
+  /** A file added in the history replaces the message about a lost one. */
+  function recovered(id: string, upload: Upload) {
+    setUploads((before) =>
+      before[id]?.failure ? { ...before, [id]: upload } : before,
+    );
+  }
+
   function start(at: string, data: object) {
     setMessage('');
+    setUploads({});
     void write(
       at,
       () => startSession(account.csrfToken, data),
@@ -303,6 +354,7 @@ export function SessionPanel({
       outcome: data.get('outcome') || null,
       reflection: data.get('reflection'),
     };
+    forget(id);
     void write(
       'finish',
       () => completeSession(account.csrfToken, id, result),
@@ -315,6 +367,7 @@ export function SessionPanel({
   }
 
   function abandon(id: string) {
+    forget(id);
     void write(
       'abandon',
       () => abandonSession(account.csrfToken, id),
@@ -332,6 +385,11 @@ export function SessionPanel({
         <div aria-live="polite">
           {message && <p className="status-detail">{message}</p>}
         </div>
+        {lost.map(({ id, text }) => (
+          <p key={id} className="form-error" role="alert">
+            {text}
+          </p>
+        ))}
         {displaced && <Alert error={error} at={error.at} />}
         {loadFailed && (
           <div className="field">
@@ -363,6 +421,13 @@ export function SessionPanel({
                 </p>
                 <Timer since={current.runningSince} />
                 <Parts parts={exerciseParts(current, competencies)} />
+                <Evidence
+                  key={current.id}
+                  csrfToken={account.csrfToken}
+                  sessionId={current.id}
+                  count={current.evidenceCount}
+                  onUpload={(upload) => uploaded(current.id, upload)}
+                />
                 {finishing ? (
                   <FinishForm
                     minutes={finishing.minutes}
@@ -415,8 +480,14 @@ export function SessionPanel({
                   {ended.map((session) => (
                     <li key={session.id}>
                       <HistoryEntry
+                        csrfToken={account.csrfToken}
                         session={session}
                         competencies={competencies}
+                        late={uploads[session.id]}
+                        onUpload={(upload) => {
+                          // A failure is shown in the entry itself.
+                          if (!upload.failure) recovered(session.id, upload);
+                        }}
                       />
                     </li>
                   ))}

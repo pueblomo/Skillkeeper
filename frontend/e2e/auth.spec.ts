@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test('first-run setup, sign-out and sign-in against the real server', async ({
   page,
@@ -116,6 +117,28 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
   await expect(
     exercises.getByRole('button', { name: 'Start Kata one' }),
   ).toBeDisabled();
+
+  // CH-39 requirements 1, 11, 17 and 18 against the real server.
+  const notes = Buffer.from('Take 1: too fast\nÜbung\n');
+  await practice.getByText('Evidence (0)').click();
+  await expect(practice.getByText('No files yet.')).toBeVisible();
+  await practice.getByLabel('Add a file').setInputFiles({
+    name: 'take 1.txt',
+    mimeType: 'text/plain',
+    buffer: notes,
+  });
+  await practice.getByRole('button', { name: 'Upload' }).press('Enter');
+  await expect(practice.getByText('take 1.txt added.')).toBeVisible();
+  await page.reload();
+  await practice.getByText('Evidence (1)').click();
+  const file = practice.getByRole('link', { name: 'take 1.txt' });
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    file.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('take 1.txt');
+  expect(await readFile(await download.path())).toEqual(notes);
+
   await finish.press('Enter');
   const minutes = practice.getByLabel('Duration (minutes)');
   await expect(minutes).toBeFocused();
@@ -154,6 +177,9 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
   await kataHeading.click();
   await expect(steps).toBeVisible();
   await expect(practice.getByText('Names were hard')).toBeVisible();
+  // CH-39 requirement 18, and 20 with the width check below.
+  await practice.getByText('Evidence (1)').click();
+  await expect(file).toBeVisible();
 
   await page.setViewportSize({ width: 375, height: 800 });
   for (const colorScheme of ['light', 'dark'] as const) {

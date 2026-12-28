@@ -50,6 +50,7 @@ function stubServer(signedIn = true) {
     successCriteria: '',
     plannedMinutes: 25,
     difficulty: 'MEDIUM',
+    evidenceCount: 0,
   };
   vi.stubGlobal(
     'fetch',

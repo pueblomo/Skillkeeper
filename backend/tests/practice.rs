@@ -897,6 +897,10 @@ async fn starts_free_practice_with_defaults_and_with_mode_and_competencies() {
     assert!(started > 0);
     let elapsed = item["elapsedSeconds"].take();
     assert!((0..60).contains(&elapsed.as_i64().expect("elapsedSeconds")));
+    // CH-39 adds this field; tests/attachments.rs checks it.
+    item.as_object_mut()
+        .expect("object")
+        .remove("evidenceCount");
     assert_eq!(
         item,
         json!({

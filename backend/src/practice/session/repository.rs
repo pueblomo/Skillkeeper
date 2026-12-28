@@ -3,7 +3,7 @@
 
 use crate::practice::repository::Update;
 use serde::Serialize;
-use sqlx::{FromRow, Result, SqlitePool};
+use sqlx::{FromRow, Result, SqliteConnection, SqlitePool};
 
 /// The exercise fields come from the revision the session started with.
 #[derive(FromRow, Serialize)]
@@ -25,6 +25,7 @@ pub struct Session {
     pub success_criteria: String,
     pub planned_minutes: Option<i64>,
     pub difficulty: Option<String>,
+    pub evidence_count: i64,
     #[sqlx(skip)]
     pub competency_ids: Vec<String>,
 }
@@ -41,7 +42,9 @@ pub async fn sessions(pool: &SqlitePool, owner_id: &str, now: i64) -> Result<Vec
          COALESCE(r.snapshot ->> '$.materials', '') AS materials, \
          COALESCE(r.snapshot ->> '$.successCriteria', '') AS success_criteria, \
          r.snapshot ->> '$.durationMinutes' AS planned_minutes, \
-         r.snapshot ->> '$.difficulty' AS difficulty \
+         r.snapshot ->> '$.difficulty' AS difficulty, \
+         (SELECT COUNT(*) FROM learning_session_evidence e \
+         WHERE e.owner_id = s.owner_id AND e.session_id = s.id) AS evidence_count \
          FROM learning_sessions s LEFT JOIN exercise_revisions r \
          ON r.owner_id = s.owner_id AND r.exercise_id = s.exercise_id \
          AND r.revision = s.exercise_revision \
@@ -225,4 +228,77 @@ pub async fn abandon(pool: &SqlitePool, owner_id: &str, id: &str, now: i64) -> R
     }
     transaction.commit().await?;
     Ok(Update::Done)
+}
+
+/// A file linked to a session.
+#[derive(FromRow, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Evidence {
+    pub id: String,
+    pub name: String,
+    pub media_type: String,
+    pub byte_size: i64,
+    pub created_at: i64,
+}
+
+pub async fn exists(pool: &SqlitePool, owner_id: &str, id: &str) -> Result<bool> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM learning_sessions WHERE id = ? AND owner_id = ?)",
+    )
+    .bind(id)
+    .bind(owner_id)
+    .fetch_one(pool)
+    .await
+}
+
+/// Oldest first.
+pub async fn evidence(pool: &SqlitePool, owner_id: &str, id: &str) -> Result<Vec<Evidence>> {
+    sqlx::query_as(
+        "SELECT a.id, a.name, a.media_type, a.byte_size, a.created_at \
+         FROM learning_session_evidence e JOIN attachments a \
+         ON a.owner_id = e.owner_id AND a.id = e.attachment_id \
+         WHERE e.owner_id = ? AND e.session_id = ? ORDER BY a.created_at, a.id",
+    )
+    .bind(owner_id)
+    .bind(id)
+    .fetch_all(pool)
+    .await
+}
+
+/// A session or an attachment the owner does not have fails with a foreign key violation.
+pub async fn link_evidence(
+    connection: &mut SqliteConnection,
+    owner_id: &str,
+    id: &str,
+    attachment_id: &str,
+) -> Result<()> {
+    sqlx::query(
+        "INSERT INTO learning_session_evidence (owner_id, session_id, attachment_id) \
+         VALUES (?, ?, ?)",
+    )
+    .bind(owner_id)
+    .bind(id)
+    .bind(attachment_id)
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+/// `false` if the owner's session has no such evidence.
+pub async fn unlink_evidence(
+    connection: &mut SqliteConnection,
+    owner_id: &str,
+    id: &str,
+    attachment_id: &str,
+) -> Result<bool> {
+    let deleted = sqlx::query(
+        "DELETE FROM learning_session_evidence \
+         WHERE owner_id = ? AND session_id = ? AND attachment_id = ?",
+    )
+    .bind(owner_id)
+    .bind(id)
+    .bind(attachment_id)
+    .execute(connection)
+    .await?;
+    Ok(deleted.rows_affected() > 0)
 }
