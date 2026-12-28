@@ -57,6 +57,14 @@ Tried on a copy outside the repo with CodeQL 2.27.7, the version CI used, and th
 Code review, run 330 round 1:
 - minor, the same seven assertions in `backend/tests/process.rs`: declined: they are the tester's locked lines, and no human approval came with this round. It stays open until a human approves the change above. The rule and the gate are not touched.
 
+CI, CodeQL (rust) failed again on 0dd2b5d, run 338:
+- error, the same seven assertions in `backend/tests/process.rs`: declined: they are the tester's locked lines, and this round brought no human approval either. No code changed in this round, so **CodeQL (rust) and the Quality Gate stay red**.
+- Another builder round cannot fix this. A human has to approve the change above, then the tester can make it.
+
+Reproduced on copies outside the repo, with CodeQL 2.27.7 and the `security-extended` queries:
+- this branch as it is: `gates.py sarif` fails with exactly these 7 `rust/log-injection` errors
+- with only the message argument removed from the seven calls: `gates.py sarif` passes with no blocking results, and all 9 tests in `process.rs` pass
+
 UI/UX review, round 1, all in `styles.css`:
 - minor, focus ring over the text below the open section: fixed
 - nit, disabled file input looks enabled: fixed
