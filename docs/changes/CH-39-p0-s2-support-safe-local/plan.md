@@ -1,7 +1,7 @@
 ---
 id: CH-39-p0-s2-support-safe-local
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Safe local attachments and learning evidence — plan
@@ -160,6 +160,6 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src
 ```
 
 ## Open questions
-- [ ] Which file types are supported? Default: PNG, JPG, GIF, WebP, PDF, MP3, M4A, WAV, OGG, MP4, WebM, TXT and MD. Other files are refused with a message.
-- [ ] How large may one file be by default? Default: 25 MB, changeable from 1 to 1024 MB with `SKILLKEEPER_MAX_UPLOAD_MB`.
-- [ ] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change.
+- [x] Which file types are supported? Default: PNG, JPG, GIF, WebP, PDF, MP3, M4A, WAV, OGG, MP4, WebM, TXT and MD. Other files are refused with a message. → PNG, JPG, GIF, WebP, PDF, MP3, M4A, WAV, OGG, MP4, WebM, TXT and MD. Other files are refused with a message (default)
+- [x] How large may one file be by default? Default: 25 MB, changeable from 1 to 1024 MB with `SKILLKEEPER_MAX_UPLOAD_MB`. → 25 MB, changeable from 1 to 1024 MB with `SKILLKEEPER_MAX_UPLOAD_MB` (default)
+- [x] The change will exceed the 800-line diff limit. Split it into backend and UI changes? Default: no, one change. → no, one change (default)
