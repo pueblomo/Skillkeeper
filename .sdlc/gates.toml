@@ -55,7 +55,7 @@ check = "architecture"
 expected_violation = "domain code must not use"
 [gate.positive]
 [gate.negative]
-write = [{ path = "backend/src/mastery/domain.rs", content = "use axum::Router;\n" }]
+write = [{ path = "backend/src/violation/domain.rs", content = "use axum::Router;\n" }]
 
 [[gate]]
 id = "clippy"
