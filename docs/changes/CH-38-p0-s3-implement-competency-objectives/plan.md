@@ -1,7 +1,7 @@
 ---
 id: CH-38-p0-s3-implement-competency-objectives
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Competency objectives, rubrics and confirmed mastery — plan
@@ -180,7 +180,7 @@ Frontend
 ```
 
 ## Open questions
-- [ ] The ticket depends on #7 (attachments), which is not merged. What is evidence until then? Default: an optional text for a description or a link. Files are added with #7, and stored assessments stay valid.
-- [ ] Does the type decide what can be assessed? The docs only say it "may omit" a dimension. Default: yes. Knowledge has Understanding, Practical has Application, Mixed has both. Changing the type later hides and deletes nothing.
-- [ ] Must all criteria of a level be ticked before that level can be chosen? Default: no. Ticks are optional, the learner decides, and the history shows what was ticked.
-- [ ] The change will exceed the 800-line diff limit, mostly with tests. Split it? Default: no, one change, as for the tickets before.
+- [x] The ticket depends on #7 (attachments), which is not merged. What is evidence until then? Default: an optional text for a description or a link. Files are added with #7, and stored assessments stay valid. → an optional text for a description or a link. Files are added with #7, and stored assessments stay valid (default)
+- [x] Does the type decide what can be assessed? The docs only say it "may omit" a dimension. Default: yes. Knowledge has Understanding, Practical has Application, Mixed has both. Changing the type later hides and deletes nothing. → yes. Knowledge has Understanding, Practical has Application, Mixed has both. Changing the type later hides and deletes nothing (default)
+- [x] Must all criteria of a level be ticked before that level can be chosen? Default: no. Ticks are optional, the learner decides, and the history shows what was ticked. → no. Ticks are optional, the learner decides, and the history shows what was ticked (default)
+- [x] The change will exceed the 800-line diff limit, mostly with tests. Split it? Default: no, one change, as for the tickets before. → no, one change, as for the tickets before (default)
