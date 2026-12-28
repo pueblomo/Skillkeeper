@@ -307,6 +307,46 @@ dd {
 .history > summary {
   padding-block: 0.6rem;
 }
+.evidence {
+  margin-bottom: 1rem;
+}
+.evidence > summary {
+  padding-block: 0.6rem;
+  font-weight: 600;
+}
+.evidence .item-list > li {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.5rem 0;
+}
+.evidence .item-list button {
+  flex-shrink: 0;
+}
+.evidence .field-hint {
+  margin-top: 0.35rem;
+}
+.evidence a {
+  color: var(--accent);
+}
+input[type='file'] {
+  padding: 0.35rem;
+}
+input::file-selector-button {
+  font: inherit;
+  font-weight: 600;
+  min-height: 32px;
+  margin-right: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
 .graph {
   height: min(24rem, 60vh);
   margin-top: 1rem;

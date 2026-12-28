@@ -24,6 +24,7 @@ import {
   TextField,
 } from '../../shared/ui/form';
 import { usePanel } from '../../shared/ui/usePanel';
+import { Evidence } from './Evidence';
 import { CompetencyPicker, exerciseParts, Parts } from './parts';
 
 const MAX_MINUTES = 1440;
@@ -184,9 +185,11 @@ function FinishForm({
 }
 
 function HistoryEntry({
+  csrfToken,
   session,
   competencies,
 }: {
+  csrfToken: string;
   session: Session;
   competencies: Competency[];
 }) {
@@ -214,6 +217,11 @@ function HistoryEntry({
           ['Reflection', session.reflection],
           ...exerciseParts(session, competencies),
         ]}
+      />
+      <Evidence
+        csrfToken={csrfToken}
+        sessionId={session.id}
+        count={session.evidenceCount}
       />
     </details>
   );
@@ -363,6 +371,12 @@ export function SessionPanel({
                 </p>
                 <Timer since={current.runningSince} />
                 <Parts parts={exerciseParts(current, competencies)} />
+                <Evidence
+                  key={current.id}
+                  csrfToken={account.csrfToken}
+                  sessionId={current.id}
+                  count={current.evidenceCount}
+                />
                 {finishing ? (
                   <FinishForm
                     minutes={finishing.minutes}
@@ -415,6 +429,7 @@ export function SessionPanel({
                   {ended.map((session) => (
                     <li key={session.id}>
                       <HistoryEntry
+                        csrfToken={account.csrfToken}
                         session={session}
                         competencies={competencies}
                       />

@@ -6,7 +6,7 @@ Skillkeeper combines personal learning management, competency graphs, knowledge 
 
 The learner owns their data and their learning path. A configurable Hermes Agent can propose improvements, but the core learning loop works without AI.
 
-**Status:** Early application (S1). The Rust server, compiled React shell, health endpoint, container definition, first-run sign-in, skills and competencies (create, edit, pause, archive, link), recommended prerequisites between competencies with a graph view, an exercise library (create, edit, archive, filter, link to competencies), and practice sessions (start, time, finish with a result, abandon, history) are available. Other learning features are not implemented yet; use this build for development only.
+**Status:** Early application (S1). The Rust server, compiled React shell, health endpoint, container definition, first-run sign-in, skills and competencies (create, edit, pause, archive, link), recommended prerequisites between competencies with a graph view, an exercise library (create, edit, archive, filter, link to competencies), and practice sessions (start, time, finish with a result, abandon, history) with files as evidence (upload, download, remove) are available. Other learning features are not implemented yet; use this build for development only.
 
 ## Product principles
 
@@ -19,19 +19,19 @@ The learner owns their data and their learning path. A configurable Hermes Agent
 
 ## Documentation
 
-| Document | Purpose |
-| --- | --- |
-| [Product vision](docs/product/vision.md) | Scope, users, principles and decisions |
-| [MVP specification](docs/product/mvp.md) | Epics, features, benefits, user stories and acceptance criteria |
-| [Competency system](docs/product/competency-system.md) | Skill graph, mastery, assessment and progression |
-| [User journeys and UX](docs/product/user-experience.md) | Navigation, screens, interaction flows and design direction |
-| [AI learning engine](docs/architecture/ai-learning-engine.md) | Hermes integration, adaptive curriculum, recommendations and guardrails |
-| [Domain model](docs/architecture/domain-model.md) | Module ownership, entities, relationships and invariants |
-| [Technical architecture](docs/architecture/technical-architecture.md) | Rust/Axum, SQLite, React, APIs, deployment and security |
-| [Architecture decisions](docs/architecture/decisions.md) | Decision records and rationale |
-| [Delivery roadmap](docs/engineering/roadmap.md) | Vertical slices, dependencies and MVP release scope |
-| [Quality gates](docs/engineering/quality-gates.md) | Engineering standards, tests, resource targets and release criteria |
-| [Dependency maintenance](docs/engineering/dependency-maintenance.md) | Scheduled dependency updates, security audits and review process |
+| Document                                                              | Purpose                                                                 |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Product vision](docs/product/vision.md)                              | Scope, users, principles and decisions                                  |
+| [MVP specification](docs/product/mvp.md)                              | Epics, features, benefits, user stories and acceptance criteria         |
+| [Competency system](docs/product/competency-system.md)                | Skill graph, mastery, assessment and progression                        |
+| [User journeys and UX](docs/product/user-experience.md)               | Navigation, screens, interaction flows and design direction             |
+| [AI learning engine](docs/architecture/ai-learning-engine.md)         | Hermes integration, adaptive curriculum, recommendations and guardrails |
+| [Domain model](docs/architecture/domain-model.md)                     | Module ownership, entities, relationships and invariants                |
+| [Technical architecture](docs/architecture/technical-architecture.md) | Rust/Axum, SQLite, React, APIs, deployment and security                 |
+| [Architecture decisions](docs/architecture/decisions.md)              | Decision records and rationale                                          |
+| [Delivery roadmap](docs/engineering/roadmap.md)                       | Vertical slices, dependencies and MVP release scope                     |
+| [Quality gates](docs/engineering/quality-gates.md)                    | Engineering standards, tests, resource targets and release criteria     |
+| [Dependency maintenance](docs/engineering/dependency-maintenance.md)  | Scheduled dependency updates, security audits and review process        |
 
 ## Proposed technology stack
 
@@ -51,7 +51,7 @@ curl --fail http://127.0.0.1:8080/health
 docker compose ps
 ```
 
-Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness. The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and keeps the SQLite database on a named volume at `/data`. `docker compose down` stops the service without deleting the data volume. Keep the port local/private and do not expose it publicly. No Hermes connection is made.
+Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness. The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and keeps the SQLite database and uploaded files on a named volume at `/data`. `docker compose down` stops the service without deleting the data volume. Keep the port local/private and do not expose it publicly. No Hermes connection is made.
 
 ### First-run setup
 
@@ -71,7 +71,7 @@ cd ../backend
 cargo run --locked
 ```
 
-The Rust server reads `SKILLKEEPER_BIND_ADDR` (default `127.0.0.1:8080`) and `SKILLKEEPER_STATIC_DIR` (default `../frontend/dist`, relative to the process working directory). It fails to start if the compiled index is missing or empty. `SKILLKEEPER_DATA_DIR` (default `../data`) holds `skillkeeper.db`. `SKILLKEEPER_SETUP_TOKEN` enables first-run setup (unset or empty: disabled; shorter than 16 characters: startup fails). `SKILLKEEPER_COOKIE_SECURE` is `true` (default) or `false`. `SKILLKEEPER_AI_ENABLED=false` is reserved for later optional integration; there is no AI execution in this build. For frontend hot reload, start `npm run dev` in `frontend/` while the Rust server is running; Vite proxies `/health` and `/api` to port 8080.
+The Rust server reads `SKILLKEEPER_BIND_ADDR` (default `127.0.0.1:8080`) and `SKILLKEEPER_STATIC_DIR` (default `../frontend/dist`, relative to the process working directory). It fails to start if the compiled index is missing or empty. `SKILLKEEPER_DATA_DIR` (default `../data`) holds `skillkeeper.db` and the uploaded files in `attachments/`. Back up both together, with the server stopped. `SKILLKEEPER_MAX_UPLOAD_MB` (default `25`, a whole number from 1 to 1024) limits the size of one file. `SKILLKEEPER_SETUP_TOKEN` enables first-run setup (unset or empty: disabled; shorter than 16 characters: startup fails). `SKILLKEEPER_COOKIE_SECURE` is `true` (default) or `false`. `SKILLKEEPER_AI_ENABLED=false` is reserved for later optional integration; there is no AI execution in this build. For frontend hot reload, start `npm run dev` in `frontend/` while the Rust server is running; Vite proxies `/health` and `/api` to port 8080.
 
 Run the local checks from each directory:
 

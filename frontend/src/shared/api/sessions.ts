@@ -22,6 +22,7 @@ export type Session = {
   instructions: string;
   materials: string;
   successCriteria: string;
+  evidenceCount: number;
 };
 
 export async function listSessions(signal?: AbortSignal): Promise<Session[]> {
@@ -39,6 +40,7 @@ export async function listSessions(signal?: AbortSignal): Promise<Session[]> {
     instructions: text(data['instructions']),
     materials: text(data['materials']),
     successCriteria: text(data['successCriteria']),
+    evidenceCount: number(data['evidenceCount']),
   }));
 }
 
