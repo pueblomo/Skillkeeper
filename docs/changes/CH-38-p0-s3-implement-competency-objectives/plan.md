@@ -39,6 +39,7 @@ UI/UX: required
 - `backend/src/lib.rs` — `mod mastery`, merges its routes, names it in the header comment
 - `backend/tests/mastery.rs` (new) — all API tests of this change
 - `frontend/src/shared/api/mastery.ts` (new) — types and calls
+- `frontend/src/shared/api/http.ts` — `flag`, the guard for booleans (added while building: `met` needs it)
 - `frontend/src/shared/ui/form.tsx` — `levelNames` and `Parts`, both moved here
 - `frontend/src/features/mastery/MasteryPanel.tsx` (new) — toggle, levels, rubric, history
 - `frontend/src/features/mastery/RubricForm.tsx` (new) — rubric editor
@@ -50,6 +51,7 @@ UI/UX: required
 - `frontend/src/App.tsx` — passes `MasteryPanel` as `detail`
 - `frontend/src/styles.css` — only what the new parts need
 - `frontend/src/App.mastery.test.tsx` (new) — all page tests of this change
+- `frontend/src/App.mastery.focus.test.tsx` (new) — the builder's own tests: focus after Remove, a type change during step 2, focus when a competency leaves the list
 - `frontend/e2e/auth.spec.ts` — keyboard and mobile smoke, added at the end
 - `docs/architecture/technical-architecture.md` — route rows
 - `README.md` — status line (line 9)
