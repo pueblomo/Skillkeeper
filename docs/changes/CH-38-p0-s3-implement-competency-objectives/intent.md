@@ -51,7 +51,7 @@ Every signed-in learner, in the Competencies list on the start page.
 - Old assessments stay readable exactly as they were, also after the criteria are rewritten.
 
 ## Out of scope
-- File attachments as evidence: ticket #7, which is not merged here.
+- Files on an assessment. Issue #7 (ticket #39) is merged and adds files to practice sessions only. Evidence of an assessment stays a text, as accepted.
 - XP, rewards and the Journey page: later S3 tickets.
 - Retention: it comes from review history.
 - Assessments proposed or scored by AI.

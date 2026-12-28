@@ -36,7 +36,7 @@ A **criterion** is one observable objective of a competency, for one dimension a
 
 ## Design
 
-### Data — `backend/migrations/0006_mastery.sql` (STRICT)
+### Data — `backend/migrations/0007_mastery.sql` (STRICT)
 - `rubrics`: `competency_id` PRIMARY KEY, `owner_id`, `version` (≥ 1), `updated_at`. `UNIQUE (owner_id, competency_id)`. No row means version 0.
 - `rubric_criteria`: `owner_id`, `competency_id`, `position`, `dimension`, `level` (1–5), `description`. `PRIMARY KEY (competency_id, position)`. Foreign key to `rubrics(owner_id, competency_id)`, ON DELETE CASCADE.
 - `assessments`: `id` PRIMARY KEY, `owner_id` → `users` ON DELETE CASCADE, `competency_id`, `revision` (≥ 1), `dimension`, `level` (0–5), `rubric_version` (≥ 0), `notes`, `evidence`, `created_at`. `UNIQUE (owner_id, id)`, `UNIQUE (competency_id, revision)`.
@@ -67,6 +67,7 @@ The mastery **revision** is the number of assessments of a competency. There is 
 - `curriculum` exposes one query, `rubric(connection, owner_id, competency_id)`. It returns type, version and criteria, or `None` when the user has no such competency. `mastery` uses it for the 404 and, inside its own transaction, for the snapshot.
 - Both writes run in one `BEGIN IMMEDIATE` transaction: read, check, write, commit.
 - Pure rules sit in `curriculum/domain.rs` and `mastery/domain.rs`.
+- Both new routers set `DefaultBodyLimit` to 64 KiB, like the existing ones: 40 criteria or two long texts exceed the 4 KiB used for sign-in.
 - No new crate. Criteria are rows, not JSON: neither `serde_json` nor the `json` feature of sqlx is a production dependency today.
 
 ### UI
@@ -76,8 +77,8 @@ The mastery **revision** is the number of assessments of a competency. There is 
 - A type that no longer fits hides no data: a dimension is shown if the type allows it, or if it has a level or criteria.
 
 ## Concerns
-- **Dependency #7 is not merged.** There are no attachments to link. Evidence is therefore a text: a description or a link. It is shown as plain text, never as a clickable link, so no unsafe URL can run. Files can be added later without changing stored rows. Open question in the plan.
-- **The docs say types "may omit" a dimension.** This spec reads it as: the type decides which dimension can be assessed. Open question in the plan.
+- **Dependency #7 is merged, but only for practice sessions.** It links files to a session, not to an assessment. The accepted decision stays: evidence of an assessment is a text, a description or a link. It is shown as plain text, never as a clickable link, so no unsafe URL can run. Files can be added later without changing stored rows: `0006_attachments.sql` asks each module for its own link table.
+- **The docs say types "may omit" a dimension.** This spec reads it as: the type decides which dimension can be assessed. Accepted in the plan.
 - **Rubric accepts both dimensions for every type.** Otherwise, after MIXED → KNOWLEDGE, the next rubric save would have to drop the Application criteria. The page offers only what fits, plus what is already there.
 - **Generic level names live in the page, not in the snapshot.** Changing "Practitioner" later would relabel old records. The number and the criteria stay. This is noted in a code comment.
 - **Old rubric versions are not kept as such.** Only those used by an assessment survive, as its copy. That covers "store rubric version/snapshot".
@@ -85,5 +86,5 @@ The mastery **revision** is the number of assessments of a competency. There is 
 - **Route differs from the architecture table.** That lists `POST /assessments`. The nested route matches prerequisites and gives the 404 for free. The plan updates the row.
 - **No pagination.** The history is returned whole, as sessions and lists are today, but only for one opened competency. Marked with a `shortcut:` comment.
 - **Shared code.** `LOCK` moves to `database.rs`, `Parts` and the level names to `shared/`. All three move unchanged; existing tests must pass without edits.
-- **Risk paths.** A new migration needs owner review. 0001–0005 stay untouched.
+- **Risk paths.** A new migration needs owner review. 0001–0006 stay untouched.
 - Checked, no strain: owner scoping, parameterized SQL, no logged input, no network call in a transaction, no unsafe/unwrap, layer direction, gate configs, AI (none involved).
