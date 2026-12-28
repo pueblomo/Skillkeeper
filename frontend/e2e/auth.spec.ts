@@ -251,4 +251,69 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
     page.getByRole('heading', { level: 3, name: 'Testing', exact: true }),
   ).toBeFocused();
   await expect(graph.getByText('No prerequisites yet.')).toBeVisible();
+
+  // CH-38 requirements 2, 7, 8, 19, 20, 21 and 24, at 375 px and with the keyboard.
+  const toggle = page.getByRole('button', { name: 'Mastery of Testing' });
+  const mastery = page.getByRole('listitem').filter({ has: toggle });
+  await toggle.focus();
+  await page.keyboard.press('Enter');
+  await expect(mastery.getByText('Understanding: not assessed')).toBeVisible();
+  await mastery
+    .getByRole('button', { name: 'Edit rubric of Testing' })
+    .press('Enter');
+  await mastery.getByRole('button', { name: 'Add criterion' }).press('Enter');
+  await mastery
+    .getByLabel('Level for criterion 1', { exact: true })
+    .selectOption({ index: 1 });
+  await mastery
+    .getByLabel('Criterion 1', { exact: true })
+    .fill('Explain what a test proves');
+  const saveRubric = mastery.getByRole('button', { name: 'Save rubric' });
+  await saveRubric.press('Enter');
+  await expect(saveRubric).toHaveCount(0);
+  await expect(mastery.getByText('Explain what a test proves')).toBeVisible();
+
+  await mastery.getByRole('button', { name: 'Assess Testing' }).press('Enter');
+  await expect(mastery.getByLabel('Dimension', { exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  const level = mastery.getByLabel('Level', { exact: true });
+  await expect(level).toBeFocused();
+  await expect(level.locator('option:checked')).toHaveText('Choose a level');
+  await page.keyboard.type('2');
+  await expect(level.locator('option:checked')).toHaveText(
+    '2 – Apprentice: Apply with guidance',
+  );
+  await page.keyboard.press('Tab');
+  const met = mastery.getByRole('checkbox', {
+    name: 'Explain what a test proves',
+  });
+  await expect(met).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(met).toBeChecked();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('Explained it to a colleague');
+  await mastery.getByRole('button', { name: 'Review' }).press('Enter');
+  await expect(
+    mastery.getByRole('heading', { name: 'Confirm assessment' }),
+  ).toBeFocused();
+  await expect(mastery.getByText('1 of 1 criteria checked')).toBeVisible();
+  await mastery
+    .getByRole('button', { name: 'Confirm assessment' })
+    .press('Enter');
+  await expect(mastery.getByText('Assessment saved.')).toBeVisible();
+
+  await page.reload();
+  await toggle.press('Enter');
+  await expect(
+    mastery.getByText('Understanding: level 2 (Apprentice)').first(),
+  ).toBeVisible();
+  await mastery.getByText('History (1)').click();
+  await expect(mastery.getByText('self-assessment').first()).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
 });

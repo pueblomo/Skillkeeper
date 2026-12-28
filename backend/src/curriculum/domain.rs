@@ -1,4 +1,8 @@
+use crate::text;
 use serde::Deserialize;
+
+pub const MAX_CRITERIA: usize = 40;
+const CRITERION_CHARS: usize = 300;
 
 #[derive(Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -77,6 +81,12 @@ pub fn valid_recommendation(dimension: Option<Dimension>, level: Option<i64>) ->
     level.is_none_or(|level| dimension.is_some() && (1..=5).contains(&level))
 }
 
+/// The trimmed text of a rubric criterion, if text and level are allowed.
+pub fn criterion(level: i64, description: &str) -> Option<&str> {
+    let description = text::line(description, CRITERION_CHARS)?;
+    (1..=5).contains(&level).then_some(description)
+}
+
 /// The graph revision a remove is based on. `None` for any query but `revision=<integer>`.
 pub fn graph_revision(query: Option<&str>) -> Option<i64> {
     query?.strip_prefix("revision=")?.parse().ok()
@@ -95,7 +105,7 @@ pub fn list_filter(query: Option<&str>) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Dimension, graph_revision, list_filter, valid_recommendation};
+    use super::{Dimension, criterion, graph_revision, list_filter, valid_recommendation};
 
     #[test]
     fn only_known_list_queries_pass() {
@@ -115,6 +125,17 @@ mod tests {
         assert!(!valid_recommendation(dimension, Some(0)));
         assert!(!valid_recommendation(dimension, Some(6)));
         assert!(!valid_recommendation(None, Some(3)));
+    }
+
+    #[test]
+    fn a_criterion_has_a_level_and_one_line_of_text() {
+        assert_eq!(criterion(1, "  Explain it "), Some("Explain it"));
+        assert!(criterion(5, &"é".repeat(300)).is_some());
+        assert_eq!(criterion(5, &"é".repeat(301)), None);
+        assert_eq!(criterion(0, "Explain it"), None);
+        assert_eq!(criterion(6, "Explain it"), None);
+        assert_eq!(criterion(1, " "), None);
+        assert_eq!(criterion(1, "two\nlines"), None);
     }
 
     #[test]

@@ -1,25 +1,6 @@
 import { useState } from 'react';
 import type { Competency } from '../../shared/api/curriculum';
-import { suffix } from '../../shared/ui/form';
-
-type Part = readonly [name: string, content: string];
-
-/** Named texts, without the empty ones. */
-export function Parts({ parts }: { parts: readonly Part[] }) {
-  return (
-    <dl>
-      {parts.map(
-        ([name, content]) =>
-          content && (
-            <div key={name}>
-              <dt>{name}</dt>
-              <dd>{content}</dd>
-            </div>
-          ),
-      )}
-    </dl>
-  );
-}
+import { type Part, suffix } from '../../shared/ui/form';
 
 /** Linked ids without a loaded competency, such as one added in another tab. */
 export const unknownLinks = (ids: string[], competencies: Competency[]) =>

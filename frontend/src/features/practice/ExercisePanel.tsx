@@ -13,12 +13,13 @@ import {
   Alert,
   Choice,
   type Failure,
+  Parts,
   sentence,
   suffix,
   TextField,
 } from '../../shared/ui/form';
 import { usePanel } from '../../shared/ui/usePanel';
-import { CompetencyPicker, exerciseParts, Parts, unknownLinks } from './parts';
+import { CompetencyPicker, exerciseParts, unknownLinks } from './parts';
 import type { SessionStart } from './SessionPanel';
 
 const messages: Record<number, string> = {

@@ -1,0 +1,344 @@
+{
+  "avoided_rounds": 0,
+  "dropped_findings": 0,
+  "escaped": 1,
+  "failed_checks": [],
+  "human_comments": 3,
+  "id": "CH-38-p0-s3-implement-competency-objectives",
+  "merge": "human",
+  "outcome": null,
+  "proof_recovery": [],
+  "providers": [
+    "claude"
+  ],
+  "questions": 3,
+  "rejection_reasons": [
+    "defect"
+  ],
+  "rejections": 1,
+  "runs": [
+    {
+      "cycle": 0,
+      "ms": 255000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "planner": {
+          "cache_read": 951595,
+          "cache_write": 168563,
+          "input": 18,
+          "output": 30426,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 75000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "failed",
+      "tokens": {
+        "tester": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 0,
+          "output": 0,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 196000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "planner": {
+          "cache_read": 1069030,
+          "cache_write": 142303,
+          "input": 20,
+          "output": 12641,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 340000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 856304,
+          "cache_write": 124054,
+          "input": 20,
+          "output": 34914,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": "red: a_rubric_starts_empty_and_each_save_replaces_it, of_two_assessments_at_once_exactly_one_is_stored, invalid_or_unconfirmed_assessments_store_nothing, a_stale_rubric_save_is_a_conflict_and_changes_nothing, every_route_needs_a_session_and_writes_need_the_csrf_header, sessions_and_time_change_no_mastery, no_route_changes_or_deletes_an_assessment, an_assessment_keeps_its_own_copy_of_the_criteria, invalid_rubrics_are_refused, stale_and_repeated_assessments_are_conflicts, the_largest_rubric_is_accepted, another_users_competency_looks_like_an_unknown_one, the_latest_assessment_counts_upwards_and_downwards, the_longest_texts_and_both_level_bounds_are_accepted, the_type_decides_which_dimension_can_be_assessed, unassessed_is_null_and_differs_from_level_zero, the_database_refuses_rows_of_mixed_owners, src/App.mastery.test.tsx > starts closed and loads the mastery only when opened, src/App.mastery.test.tsx > shows \"not assessed\" apart from level 0, src/App.mastery.test.tsx > offers another try when the mastery cannot be loaded, src/App.mastery.test.tsx > offers only the dimensions of a KNOWLEDGE competency, src/App.mastery.test.tsx > offers only the dimensions of a PRACTICAL competency, src/App.mastery.test.tsx > offers only the dimensions of a MIXED competency, src/App.mastery.test.tsx > still shows a level and criteria that no longer fit the type, src/App.mastery.test.tsx > adds, changes and removes criteria in one save, src/App.mastery.test.tsx > stops adding criteria at 40, src/App.mastery.test.tsx > keeps the typed rubric when it changed elsewhere, src/App.mastery.test.tsx > assesses in two steps and sends nothing before Confirm, src/App.mastery.test.tsx > goes downwards and sends the criterion positions of the rubric, src/App.mastery.test.tsx > does not review without a level, src/App.mastery.test.tsx > returns to step 1 when the rubric changed before Confirm, src/App.mastery.test.tsx > keeps typed text when a write fails with 0, src/App.mastery.test.tsx > keeps typed text when a write fails with 401, src/App.mastery.test.tsx > keeps typed text when hidden, next to an edit and under another filter, src/App.mastery.test.tsx > keeps a typed criterion under another filter, src/App.mastery.test.tsx > shows evidence as text, never as a link, src/App.mastery.test.tsx > moves focus with the forms",
+      "ms": 44000,
+      "provider": "claude",
+      "red": true,
+      "result": "FAIL",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 202000,
+      "provider": "claude",
+      "result": "READY",
+      "role": "designer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer": {
+          "cache_read": 500385,
+          "cache_write": 105144,
+          "input": 14,
+          "output": 21843,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 506000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 2875906,
+          "cache_write": 187950,
+          "input": 38,
+          "output": 47402,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 69000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 178000,
+      "provider": "claude",
+      "result": "[0,0,2,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 1213942,
+          "cache_write": 133359,
+          "input": 26,
+          "output": 15749,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 139000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        3,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 1047396,
+          "cache_write": 131838,
+          "input": 20,
+          "output": 11640,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 185000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 924872,
+          "cache_write": 86079,
+          "input": 22,
+          "output": 10522,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 89000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 51000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 474746,
+          "cache_write": 59331,
+          "input": 16,
+          "output": 5183,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 145000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 401777,
+          "cache_write": 87085,
+          "input": 12,
+          "output": 5608,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 596000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 694023,
+          "cache_write": 68820,
+          "input": 20,
+          "output": 5610,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "failed_check": null,
+      "ms": 79000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 1,
+      "ms": 21000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 168187,
+          "cache_write": 32274,
+          "input": 8,
+          "output": 1724,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ms": 229000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 739504,
+          "cache_write": 132612,
+          "input": 16,
+          "output": 9529,
+          "runs": 1
+        }
+      }
+    }
+  ],
+  "stops": [
+    "unknown",
+    "risk-approval",
+    "risk-approval"
+  ],
+  "tester_rounds": 2,
+  "verify_fails": 0,
+  "version": 4
+}
