@@ -56,7 +56,7 @@ UI/UX: required
 
 ## Code map
 Backend
-- `backend/src/lib.rs:88-91` in `app_with_uploads` — merges the feature routers; header comment and module list at 1-10. `app` (68-71) only calls it
+- `backend/src/lib.rs:88-91` in `app_with_uploads` — merges the feature routers; header comment and module list at 1-10. `app` (66-69) only calls it
 - `backend/src/database.rs:8-22` `open_database` — WAL, foreign keys, 4 connections
 - `backend/src/curriculum/repository.rs:299-300` `LOCK` — moves to `database.rs`; used at 361 and 426
 - `backend/src/curriculum/repository.rs:354-416` `add_prerequisite` — transaction pattern: check, write, commit; an early return rolls back
@@ -184,7 +184,7 @@ Frontend
 - **Layout at 375 px** is only proven in a real browser, in CI.
 
 ## Left out deliberately
-- Files on an assessment. #39 links files to practice sessions only, and the accepted plan keeps evidence a text. No ticket covers this yet, so it needs a follow-up. Its migration can add a link table without touching stored assessments.
+- Files on an assessment. #39 links files to practice sessions only, and the accepted plan keeps evidence a text. No ticket on the roadmap covers this yet, so it needs a follow-up. Its migration can add a link table without touching stored assessments.
 - Levels in the closed list or an overview of all competencies: that belongs to the Journey ticket and would add a request to every page load.
 - Unconfirmed assessments in the database: nothing creates them before AI proposals exist.
 - A field for the assessment's source: there is only self-assessment today.
