@@ -6,10 +6,11 @@ mod domain;
 mod repository;
 mod session;
 
+use crate::attachments::Attachments;
 use axum::Router;
 use sqlx::SqlitePool;
 
 /// Owner-scoped routes: `identity::router` adds the session and CSRF check.
-pub(crate) fn router(pool: SqlitePool) -> Router {
-    api::router(pool.clone()).merge(session::router(pool))
+pub(crate) fn router(pool: SqlitePool, attachments: Attachments) -> Router {
+    api::router(pool.clone()).merge(session::router(pool, attachments))
 }
