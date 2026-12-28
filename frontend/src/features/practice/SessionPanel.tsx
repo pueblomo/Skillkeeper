@@ -284,7 +284,7 @@ export function SessionPanel({
       ? [
           {
             id: session.id,
-            text: `${upload.name} was not added to ${titleOf(session)}. ${upload.failure}`,
+            text: `${upload.name} was not added to the ended session ${titleOf(session)}. ${upload.failure}`,
           },
         ]
       : [];

@@ -59,6 +59,9 @@ Code review, round 1:
 - major, an upload that ends after its session was saved is lost silently: fixed in `SessionPanel.tsx`, `Evidence.tsx` and `usePanel.ts`, tested in `SessionPanel.lateUpload.test.tsx`
 - nit, README table reformatted: fixed, the table is as on `main`
 
+UI/UX review, round 4:
+- minor, the late upload alert can be read as being about the running session: fixed in `SessionPanel.tsx`, the text now says "the ended session"
+
 ## Decisions made without the human
 - An upload that fails after its session was saved or abandoned is named in the practice panel, not in the closed history entry. A failure that was already visible before Save is repeated there, because the file is still missing. Requirement 19 in `spec.md` has this exception now.
 - `usePanel` ignores the answer of an older load. This also applies to the curriculum and exercise panels.

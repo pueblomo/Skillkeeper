@@ -118,7 +118,8 @@ async function save() {
   await screen.findByText('History (1)');
 }
 
-const lost = 'photo.png was not added to Kata. The upload stopped. Try again.';
+const lost =
+  'photo.png was not added to the ended session Kata. The upload stopped. Try again.';
 
 describe('an upload that ends after its session', () => {
   it('corrects the count in the history when it succeeds', async () => {
