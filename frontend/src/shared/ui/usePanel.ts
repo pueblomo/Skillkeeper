@@ -17,17 +17,21 @@ export function usePanel<Data>(
   const prefix = useId();
   // Where focus goes once the next render shows it.
   const focusNext = useRef<(() => HTMLElement | null) | null>(null);
+  // Only the newest load counts: an older one can answer later.
+  const newest = useRef(0);
   const byId = (name: string) => document.getElementById(`${prefix}-${name}`);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
+      const turn = ++newest.current;
+      const outdated = () => signal?.aborted || turn !== newest.current;
       try {
         const loaded = await fetchAll(signal);
-        if (signal?.aborted) return;
+        if (outdated()) return;
         setData(loaded);
         setLoadFailed(false);
       } catch {
-        if (!signal?.aborted) setLoadFailed(true);
+        if (!outdated()) setLoadFailed(true);
       }
     },
     [fetchAll],
@@ -63,7 +67,10 @@ export function usePanel<Data>(
     setPending(false);
   }
 
-  /** `fallback` names where focus goes if the pressed button is gone or disabled afterwards. */
+  /**
+   * Returns the message of a failure, also when the panel is gone by then. `fallback` names where
+   * focus goes if the pressed button is gone or disabled afterwards.
+   */
   async function write(
     at: string,
     action: () => Promise<void>,
@@ -71,6 +78,7 @@ export function usePanel<Data>(
     ...fallback: string[]
   ) {
     const active = document.activeElement;
+    let message: string | null = null;
     const pressed = active instanceof HTMLButtonElement ? active : null;
     setPending(true);
     setError(null);
@@ -81,7 +89,8 @@ export function usePanel<Data>(
     } catch (failure) {
       const { status, code } =
         failure instanceof ApiFailure ? failure : { status: -1, code: '' };
-      setError({ at, message: messageFor(status, at, code) });
+      message = messageFor(status, at, code);
+      setError({ at, message });
       if (status === 409 || status === 404) await load();
     }
     focusAfter(() =>
@@ -90,6 +99,7 @@ export function usePanel<Data>(
         : (fallback.map(byId).find((found) => found !== null) ?? null),
     );
     setPending(false);
+    return message;
   }
 
   return {
@@ -101,6 +111,7 @@ export function usePanel<Data>(
     prefix,
     byId,
     focusAfter,
+    reload: load,
     write,
     retry,
   };

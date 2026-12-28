@@ -32,6 +32,7 @@ type Wire = {
   successCriteria: string;
   plannedMinutes: number | null;
   difficulty: string | null;
+  evidenceCount: number;
 };
 
 const free = (id: string, extra: Partial<Wire> = {}): Wire => ({
@@ -52,6 +53,7 @@ const free = (id: string, extra: Partial<Wire> = {}): Wire => ({
   successCriteria: '',
   plannedMinutes: null,
   difficulty: null,
+  evidenceCount: 0,
   ...extra,
 });
 const kata = (id: string, extra: Partial<Wire> = {}): Wire =>
