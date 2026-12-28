@@ -36,8 +36,11 @@ function server() {
   const files: object[] = [];
   const answers: ((status: number) => void)[] = [];
   let session = running;
-  /** Holds the next answer to the list of sessions back until it is called. */
-  const held: { list: Promise<void> | null } = { list: null };
+  /** Holds the next answer to the list of sessions, or of files, back until it resolves. */
+  const held: { list: Promise<void> | null; files: Promise<void> | null } = {
+    list: null,
+    files: null,
+  };
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>().mockImplementation(async (input, init) => {
@@ -58,12 +61,17 @@ function server() {
         };
         return new Response(null, { status: 204 });
       }
-      if (init?.method !== 'POST')
+      if (init?.method !== 'POST') {
+        const items = [...files];
+        const wait = held.files;
+        held.files = null;
+        await wait;
         return Response.json({
           maxBytes: 1024 * 1024,
           extensions: ['png'],
-          items: [...files],
+          items,
         });
+      }
       const status = await new Promise<number>((resolve) => {
         answers.push(resolve);
       });
@@ -111,6 +119,12 @@ async function uploading() {
   return state;
 }
 
+async function abandon() {
+  click('Abandon');
+  await screen.findByText('Session abandoned.');
+  await screen.findByText('History (1)');
+}
+
 async function save() {
   click('Finish');
   click('Save session');
@@ -149,10 +163,7 @@ describe('an upload that ends after its session', () => {
     async (how) => {
       const { answers } = await uploading();
       if (how === 'saved') await save();
-      else {
-        click('Abandon');
-        await screen.findByText('Session abandoned.');
-      }
+      else await abandon();
       answers[0]?.(408);
       const alert = await screen.findByRole('alert');
       expect(alert).toHaveTextContent(lost);
@@ -181,6 +192,36 @@ describe('an upload that ends after its session', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /^The upload stopped\. Try again\.$/,
     );
+  });
+
+  it.each(['saved', 'abandoned'])(
+    'does not repeat a failure that was seen before the session was %s',
+    async (how) => {
+      const { answers } = await uploading();
+      answers[0]?.(415);
+      await screen.findByRole('alert');
+      if (how === 'saved') await save();
+      else await abandon();
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it('keeps the count when an older list of files answers last', async () => {
+    const { answers, held } = await uploading();
+    await save();
+    let release = () => {};
+    held.files = new Promise((resolve) => {
+      release = resolve;
+    });
+    fireEvent.click(screen.getByText('History (1)'));
+    fireEvent.click(screen.getByText('Evidence (0)'));
+    await waitFor(() => expect(held.files).toBeNull());
+    answers[0]?.(201);
+    await screen.findByRole('link', { name: 'photo.png' });
+    expect(screen.getByText('Evidence (1)')).toBeInTheDocument();
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText('Evidence (1)')).toBeInTheDocument();
   });
 
   it('does not bring the running session back with an older answer', async () => {

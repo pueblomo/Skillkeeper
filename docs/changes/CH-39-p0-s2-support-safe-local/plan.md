@@ -129,8 +129,9 @@ UI/UX: required
 11. **`SessionPanel.tsx`**: `Evidence` after `Parts` on the running session with `key={current.id}`, outside the finish form, and after `Parts` in `HistoryEntry`.
     - It keeps the last upload of each running session, since Save does not wait for it (review round 1).
     - Added: the sessions load again, so the history count is right. An open history entry loads its files again.
-    - Failed, and the session has ended: alert "{name} was not added to the ended session {title}. {message}" in the panel. It goes when a session starts or a file is added to that entry.
-    - `usePanel` ignores the answer of an older load, so a late list cannot bring an ended session back.
+    - Failed after Save or Abandon was pressed, and the session has ended: alert "{name} was not added to the ended session {title}. {message}" in the panel. It goes when a session starts or a file is added to that entry.
+    - A failure from before that was already seen in the section. `complete` and `abandon` drop it, so it is not repeated (review round 2).
+    - `usePanel` ignores the answer of an older load, so a late list cannot bring an ended session back. `Evidence` takes its count from the shown list for the same reason (review round 2).
 12. **Frontend tests** in `SessionPanel.evidence.test.tsx`, through `SessionPanel` so the file loads before the build.
     - closed at first and no evidence request; opens, loads, lists (builder: confirm it can fail first, it relies on jsdom's `<details>` toggle)
     - load failure and retry; the session can still be finished

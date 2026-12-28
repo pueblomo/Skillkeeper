@@ -62,8 +62,12 @@ Code review, round 1:
 UI/UX review, round 4:
 - minor, the late upload alert can be read as being about the running session: fixed in `SessionPanel.tsx`, the text now says "the ended session"
 
+Code review, round 2:
+- major, a failure already seen comes back as a new alert after Save: fixed in `SessionPanel.tsx`, tested for Save and Abandon in `SessionPanel.lateUpload.test.tsx`
+- minor, an older file list can set the count back: fixed in `Evidence.tsx`, tested with a held-back list in the same file
+
 ## Decisions made without the human
-- An upload that fails after its session was saved or abandoned is named in the practice panel, not in the closed history entry. A failure that was already visible before Save is repeated there, because the file is still missing. Requirement 19 in `spec.md` has this exception now.
+- An upload that fails after its session was saved or abandoned is named in the practice panel, not in the closed history entry. A failure that was already visible before Save or Abandon is not repeated. Requirement 19 in `spec.md` has this exception now.
 - `usePanel` ignores the answer of an older load. This also applies to the curriculum and exercise panels.
 - `receive` has no `headers` argument. The body's size hint already holds the `Content-Length`.
 - Creating and renaming a file are short blocking calls. Otherwise a cancelled request could leave a file behind.

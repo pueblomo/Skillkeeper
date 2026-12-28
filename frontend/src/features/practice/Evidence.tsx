@@ -2,6 +2,7 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -60,15 +61,16 @@ function Files({
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const fetchFiles = useCallback(
-    async (signal?: AbortSignal) => {
-      const loaded = await listEvidence(sessionId, signal);
-      onCount(loaded.items.length);
-      return loaded;
-    },
-    [sessionId, onCount],
+    (signal?: AbortSignal) => listEvidence(sessionId, signal),
+    [sessionId],
   );
   const { data, loadFailed, error, pending, prefix, reload, write, retry } =
     usePanel(fetchFiles, messageFor);
+
+  // From the shown list, so an outdated answer cannot change the count. Both change in one paint.
+  useLayoutEffect(() => {
+    if (data) onCount(data.items.length);
+  }, [data, onCount]);
 
   useEffect(() => {
     if (late && !late.failure) void reload();

@@ -296,6 +296,13 @@ export function SessionPanel({
     if (!upload.failure) void reload();
   }
 
+  /** Before a session ends: a failure so far was seen in its section, only a later one is lost. */
+  function forget(id: string) {
+    setUploads((before) =>
+      Object.fromEntries(Object.entries(before).filter(([key]) => key !== id)),
+    );
+  }
+
   /** A file added in the history replaces the message about a lost one. */
   function recovered(id: string, upload: Upload) {
     setUploads((before) =>
@@ -347,6 +354,7 @@ export function SessionPanel({
       outcome: data.get('outcome') || null,
       reflection: data.get('reflection'),
     };
+    forget(id);
     void write(
       'finish',
       () => completeSession(account.csrfToken, id, result),
@@ -359,6 +367,7 @@ export function SessionPanel({
   }
 
   function abandon(id: string) {
+    forget(id);
     void write(
       'abandon',
       () => abandonSession(account.csrfToken, id),
