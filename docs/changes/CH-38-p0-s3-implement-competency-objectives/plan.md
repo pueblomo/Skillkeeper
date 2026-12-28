@@ -99,7 +99,7 @@ Frontend
    - The GET handler calls it inside `pool.begin()`, so version and criteria belong together.
    - `replace_rubric(…) -> Result<Update>`: `begin_with(LOCK)`, read, compare the version, upsert `rubrics` (`ON CONFLICT … SET version = version + 1`), delete the old criteria, insert the new ones, commit.
    - The router sets `DefaultBodyLimit::max(BODY_BYTES)` itself: a layer covers only the routes of its own router. Share `BODY_BYTES` from `curriculum/api.rs` with `pub(super)`, as `practice` does.
-   - `curriculum.rs` exports `Dimension`, `Rubric` and `rubric` as `pub(crate)`.
+   - `curriculum.rs` exports `Dimension` and `rubric` as `pub(crate)`. (`Rubric` is not re-exported: nothing names it, and an unused import fails clippy.)
 5. **`mastery/domain.rs`**, with inline unit tests.
    - `assessable(kind: &str, dimension: &str) -> bool`
    - `valid_level(level: i64) -> bool`, 0–5

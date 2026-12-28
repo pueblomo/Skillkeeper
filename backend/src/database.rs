@@ -4,6 +4,10 @@ use sqlx::{
 };
 use std::{error::Error, fs, path::Path, time::Duration};
 
+/// Begins a transaction that takes the write lock before its first read, so no other edit can pass
+/// the same checks.
+pub(crate) const LOCK: &str = "BEGIN IMMEDIATE";
+
 /// Open `skillkeeper.db` in the data directory, creating both if needed, and migrate it.
 pub async fn open_database(data_dir: &Path) -> Result<SqlitePool, Box<dyn Error + Send + Sync>> {
     fs::create_dir_all(data_dir)?;

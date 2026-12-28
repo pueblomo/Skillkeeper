@@ -1,10 +1,12 @@
 //! HTTP entry point for Skillkeeper. Skills and competencies live in `curriculum`,
-//! exercises and practice sessions in `practice`, uploaded files in `attachments`.
+//! exercises and practice sessions in `practice`, confirmed assessments in `mastery`, uploaded files
+//! in `attachments`.
 
 mod attachments;
 mod curriculum;
 mod database;
 pub mod identity;
+mod mastery;
 mod practice;
 mod text;
 mod web;
@@ -88,6 +90,7 @@ pub fn app_with_uploads(
     let attachments = Attachments::open(auth.pool.clone(), max_upload_mb * 1024 * 1024)?;
     let features = curriculum::router(auth.pool.clone())
         .merge(practice::router(auth.pool.clone(), attachments.clone()))
+        .merge(mastery::router(auth.pool.clone()))
         .merge(attachments::router(attachments));
     Ok(Router::new()
         .route("/health", get(health))

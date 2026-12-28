@@ -5,9 +5,14 @@ const TEXT_CHARS: usize = 2000;
 
 /// The trimmed name, if it is 1–120 characters without control characters.
 pub(crate) fn name(input: &str) -> Option<&str> {
-    let name = input.trim();
-    let fits = (1..=NAME_CHARS).contains(&name.chars().count());
-    (fits && !name.chars().any(char::is_control)).then_some(name)
+    line(input, NAME_CHARS)
+}
+
+/// The trimmed text, if it is 1 to `max_chars` characters without control characters.
+pub(crate) fn line(input: &str, max_chars: usize) -> Option<&str> {
+    let line = input.trim();
+    let fits = (1..=max_chars).contains(&line.chars().count());
+    (fits && !line.chars().any(char::is_control)).then_some(line)
 }
 
 pub(crate) fn valid_text(text: &str) -> bool {

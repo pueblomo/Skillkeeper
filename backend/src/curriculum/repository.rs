@@ -1,5 +1,6 @@
 //! Every query is scoped by `owner_id`.
 
+use crate::database::LOCK;
 use serde::Serialize;
 use sqlx::{FromRow, Result, SqliteConnection, SqlitePool};
 
@@ -295,9 +296,6 @@ pub async fn unlink(
     .await?;
     Ok(done.rows_affected() == 1)
 }
-
-/// Takes the write lock before the first read, so no other edit can pass the same checks.
-const LOCK: &str = "BEGIN IMMEDIATE";
 
 async fn graph_revision(connection: &mut SqliteConnection, owner_id: &str) -> Result<i64> {
     let revision = sqlx::query_scalar("SELECT revision FROM curriculum_graphs WHERE owner_id = ?")

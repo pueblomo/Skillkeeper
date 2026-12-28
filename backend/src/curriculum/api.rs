@@ -17,13 +17,12 @@ use serde::Deserialize;
 use sqlx::SqlitePool;
 
 /// Two texts of 2000 characters can exceed the identity limit.
-const BODY_BYTES: usize = 64 * 1024;
+pub(super) const BODY_BYTES: usize = 64 * 1024;
 
-type Db = State<SqlitePool>;
-type User = Extension<Owner>;
+pub(super) type Db = State<SqlitePool>;
+pub(super) type User = Extension<Owner>;
 
-/// Owner-scoped routes: `identity::router` adds the session and CSRF check.
-pub(crate) fn router(pool: SqlitePool) -> Router {
+pub(super) fn router(pool: SqlitePool) -> Router {
     Router::new()
         .route("/skills", get(skills).post(create_skill))
         .route("/skills/{id}", put(update_skill))
@@ -115,7 +114,7 @@ fn competency_fields<'a>(
     })
 }
 
-fn updated(update: Update) -> Result<StatusCode, ApiError> {
+pub(super) fn updated(update: Update) -> Result<StatusCode, ApiError> {
     match update {
         Update::Done => Ok(StatusCode::NO_CONTENT),
         Update::Stale => Err(ApiError(StatusCode::CONFLICT, "conflict")),
