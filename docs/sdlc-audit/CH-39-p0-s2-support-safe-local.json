@@ -1,9 +1,9 @@
 {
   "avoided_rounds": 0,
   "dropped_findings": 0,
-  "escaped": 1,
+  "escaped": 2,
   "failed_checks": [],
-  "human_comments": 2,
+  "human_comments": 3,
   "id": "CH-39-p0-s2-support-safe-local",
   "merge": "human",
   "outcome": null,
@@ -11,11 +11,12 @@
   "providers": [
     "claude"
   ],
-  "questions": 2,
+  "questions": 3,
   "rejection_reasons": [
+    "defect",
     "defect"
   ],
-  "rejections": 1,
+  "rejections": 2,
   "runs": [
     {
       "cycle": 0,
@@ -563,13 +564,198 @@
           "runs": 1
         }
       }
+    },
+    {
+      "cycle": 2,
+      "ms": 444000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 316302,
+          "cache_write": 48279,
+          "input": 12,
+          "output": 4412,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "failed_check": null,
+      "ms": 74000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 10000,
+      "provider": "claude",
+      "result": null,
+      "role": "designer_review",
+      "round": 1,
+      "status": "failed",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 22030,
+          "cache_write": 19628,
+          "input": 2,
+          "output": 148,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 55000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 230426,
+          "cache_write": 37730,
+          "input": 10,
+          "output": 1428,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "failed_check": "red: every_supported_type_is_stored_and_comes_back_unchanged, evidence_needs_the_cookie_and_writes_the_csrf_token, ended_sessions_take_evidence_too, a_file_stays_until_nothing_refers_to_it, a_missing_file_breaks_only_its_download, evidence_survives_a_restart_that_removes_only_half_written_files, a_file_may_have_exactly_the_default_limit, ids_are_random_and_the_database_holds_no_file_bytes, invalid_names_and_empty_files_store_nothing, lists_evidence_oldest_first_with_the_limits_and_counts_it, another_users_ids_behave_like_unknown_ids, names_are_trimmed_and_come_back_encoded, removing_evidence_deletes_link_row_and_file, unsupported_types_and_wrong_content_store_nothing, the_database_protects_linked_attachments_and_owners, a_broken_upload_leaves_nothing, a_cancelled_upload_leaves_nothing, a_bad_upload_limit_fails_startup_and_is_named, the_upload_limit_is_reported_and_enforced, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > shows only the count until it is opened, then the files, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > says that it loads, that it is empty, and what it accepts, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > corrects the count once the files are loaded, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > offers a retry after a server error, in its own section, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > offers a retry after a size that is no number, in its own section, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > offers a retry after a missing limit, in its own section, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > offers a retry after a network failure, in its own section, src/features/practice/SessionPanel.evidence.test.tsx > loading evidence > does not keep a session from being finished when it fails, src/features/practice/SessionPanel.evidence.test.tsx > uploading > sends the raw file, then updates the list and resets the form, src/features/practice/SessionPanel.evidence.test.tsx > uploading > keeps the chosen file and the section when it is closed and opened, src/features/practice/SessionPanel.evidence.test.tsx > uploading > sends a file of exactly the limit but no larger one, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 0 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 400 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 401 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 404 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 408 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 413 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 415 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > explains a failure with 500 and leaves the session alone, src/features/practice/SessionPanel.evidence.test.tsx > uploading > works while the finish form is open and keeps what is typed there, src/features/practice/SessionPanel.evidence.test.tsx > removing > asks first and sends nothing when cancelled, src/features/practice/SessionPanel.evidence.test.tsx > removing > removes the file and moves the focus to the file input, src/features/practice/SessionPanel.evidence.test.tsx > removing > says when the file is already gone and updates the list, src/features/practice/SessionPanel.evidence.test.tsx > removing > keeps the file in the list when it fails, src/features/practice/SessionPanel.evidence.test.tsx > the history > has the evidence of each session, loaded one by one",
+      "ms": 117000,
+      "provider": "claude",
+      "red": true,
+      "result": "FAIL",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "failed_check": null,
+      "ms": 188000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 235000,
+      "provider": "claude",
+      "result": "[0,0,0,0]",
+      "role": "designer_review",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "designer_review": {
+          "cache_read": 631759,
+          "cache_write": 82496,
+          "input": 18,
+          "output": 8769,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 208000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 510762,
+          "cache_write": 106438,
+          "input": 14,
+          "output": 8357,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ms": 45000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 244263,
+          "cache_write": 40420,
+          "input": 10,
+          "output": 1995,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "failed_check": null,
+      "ms": 148000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 4,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 2,
+      "ms": 132000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 377480,
+          "cache_write": 78508,
+          "input": 12,
+          "output": 4496,
+          "runs": 1
+        }
+      }
     }
   ],
   "stops": [
     "risk-approval",
-    "spec-change"
+    "spec-change",
+    "role-unfinished"
   ],
-  "tester_rounds": 1,
+  "tester_rounds": 2,
   "verify_fails": 0,
   "version": 4
 }
