@@ -65,6 +65,44 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
     page.getByRole('button', { name: 'Remove Testing from Go' }),
   ).toBeVisible();
 
+  await show.selectOption({ label: 'Active' });
+
+  // CH-34 requirements 1-5 and 20-23 against the real server.
+  const knowledge = page.getByRole('region', { name: 'Knowledge' });
+  const capture = knowledge.locator('#quick-capture');
+  await page.getByRole('link', { name: 'Quick capture' }).press('Enter');
+  await expect(capture).toBeFocused();
+  await capture.getByLabel('Kind').selectOption({ label: 'Note' });
+  await capture.getByLabel('Title').fill('Capture idea');
+  await capture.getByLabel('Note').fill('**Read** it later');
+  await capture.getByRole('button', { name: 'Capture' }).press('Enter');
+  const editItem = knowledge.getByRole('button', { name: 'Edit Capture idea' });
+  await editItem.click();
+  const saveItem = knowledge
+    .locator('form')
+    .filter({ has: page.getByRole('button', { name: 'Save' }) });
+  await saveItem.getByRole('checkbox', { name: 'Testing' }).check();
+  await saveItem.getByRole('button', { name: 'Save' }).click();
+  await expect(saveItem).toHaveCount(0);
+  const testing = page.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: 'Mastery of Testing' }),
+  });
+  await testing.getByText('Material', { exact: true }).click();
+  await expect(testing.getByText('Capture idea')).toBeVisible();
+
+  await editItem.click();
+  await saveItem.getByLabel('Status').selectOption({ label: 'Archived' });
+  await saveItem.getByRole('button', { name: 'Save' }).click();
+  await expect(saveItem).toHaveCount(0);
+  await page.reload();
+  await expect(capture).toBeVisible();
+  await expect(editItem).toHaveCount(0);
+  await knowledge
+    .getByRole('group', { name: 'Filter material' })
+    .getByLabel('Status')
+    .selectOption({ label: 'Archived' });
+  await expect(editItem).toBeVisible();
+
   // CH-41 requirements 1, 3, 4, 8, 14 and 15 against the real server.
   const exercises = page.getByRole('region', { name: 'Exercises' });
   const filters = exercises.getByRole('group', { name: 'Filter exercises' });

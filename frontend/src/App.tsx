@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AuthPanel } from './features/auth/AuthPanel';
 import { CurriculumPanel } from './features/curriculum/CurriculumPanel';
+import { KnowledgePanel } from './features/knowledge/KnowledgePanel';
+import { Material } from './features/knowledge/Material';
 import { MasteryPanel } from './features/mastery/MasteryPanel';
 import { ExercisePanel } from './features/practice/ExercisePanel';
 import { SessionPanel } from './features/practice/SessionPanel';
@@ -75,24 +77,38 @@ export function App() {
             <CurriculumPanel
               key={account.userId}
               account={account}
+              lead={
+                <a className="quick-link" href="#quick-capture">
+                  Quick capture
+                </a>
+              }
               detail={(competency, setDraft) => (
-                <MasteryPanel
-                  csrfToken={account.csrfToken}
-                  competency={competency}
-                  setDraft={setDraft}
-                />
+                <>
+                  <MasteryPanel
+                    csrfToken={account.csrfToken}
+                    competency={competency}
+                    setDraft={setDraft}
+                  />
+                  <Material competencyId={competency.id} />
+                </>
               )}
             >
               {(competencies) => (
-                <SessionPanel account={account} competencies={competencies}>
-                  {(session) => (
-                    <ExercisePanel
-                      account={account}
-                      competencies={competencies}
-                      session={session}
-                    />
-                  )}
-                </SessionPanel>
+                <>
+                  <KnowledgePanel
+                    account={account}
+                    competencies={competencies}
+                  />
+                  <SessionPanel account={account} competencies={competencies}>
+                    {(session) => (
+                      <ExercisePanel
+                        account={account}
+                        competencies={competencies}
+                        session={session}
+                      />
+                    )}
+                  </SessionPanel>
+                </>
               )}
             </CurriculumPanel>
           )}

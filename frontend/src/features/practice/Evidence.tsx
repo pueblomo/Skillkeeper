@@ -25,12 +25,10 @@ const messages: Record<number, string> = {
   415: 'This file type is not supported, or the content does not match the name.',
 };
 
-/** `at` is `upload` or `remove`. */
-function messageFor(status: number, at: string) {
+/** `at` is `upload` or `remove`. `gone` says that the parent no longer exists. */
+function messageFor(status: number, at: string, gone: string) {
   if (status === 404)
-    return at === 'remove'
-      ? 'This file is already removed.'
-      : 'This session no longer exists.';
+    return at === 'remove' ? 'This file is already removed.' : gone;
   return messages[status] ?? 'Something went wrong. Try again.';
 }
 
@@ -47,25 +45,33 @@ const sizeOf = (bytes: number) =>
 
 function Files({
   csrfToken,
-  sessionId,
+  path,
+  gone,
   late,
   onUpload,
+  onRemove,
   onCount,
 }: {
   csrfToken: string;
-  sessionId: string;
+  path: string;
+  gone: string;
   late: Upload | undefined;
   onUpload: (upload: Upload) => void;
+  onRemove: (() => void) | undefined;
   onCount: (count: number) => void;
 }) {
   const [message, setMessage] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const fetchFiles = useCallback(
-    (signal?: AbortSignal) => listEvidence(sessionId, signal),
-    [sessionId],
+    (signal?: AbortSignal) => listEvidence(path, signal),
+    [path],
+  );
+  const messageOf = useCallback(
+    (status: number, at: string) => messageFor(status, at, gone),
+    [gone],
   );
   const { data, loadFailed, error, pending, prefix, reload, write, retry } =
-    usePanel(fetchFiles, messageFor);
+    usePanel(fetchFiles, messageOf);
 
   // From the shown list, so an outdated answer cannot change the count. Both change in one paint.
   useLayoutEffect(() => {
@@ -84,7 +90,7 @@ function Files({
     setMessage(`Uploading ${file.name}…`);
     const failure = await write(
       'upload',
-      () => uploadEvidence(csrfToken, sessionId, file, maxBytes),
+      () => uploadEvidence(csrfToken, path, file, maxBytes),
       () => {
         form.reset();
         setMessage(`${file.name} added.`);
@@ -102,8 +108,11 @@ function Files({
     setMessage('');
     void write(
       'remove',
-      () => removeEvidence(csrfToken, sessionId, id),
-      () => setMessage(`${name} removed.`),
+      () => removeEvidence(csrfToken, path, id),
+      () => {
+        setMessage(`${name} removed.`);
+        onRemove?.();
+      },
       'file',
     );
   }
@@ -190,22 +199,28 @@ function Files({
 }
 
 /**
- * The files of a session, loaded when first opened. `count` is shown until then. `late` is an
- * upload that another section of this session started: the files load again when it changes.
+ * The files of a parent, loaded when first opened. `count` is shown until then. `late` is an
+ * upload that another section of this parent started: the files load again when it changes.
  * `onUpload` is called even when this section is gone by then.
  */
 export function Evidence({
   csrfToken,
-  sessionId,
+  path,
+  label,
+  gone,
   count,
   late,
   onUpload,
+  onRemove,
 }: {
   csrfToken: string;
-  sessionId: string;
+  path: string;
+  label: string;
+  gone: string;
   count: number;
   late?: Upload | undefined;
   onUpload: (upload: Upload) => void;
+  onRemove?: () => void;
 }) {
   // Stays true, so a chosen file survives closing.
   const [opened, setOpened] = useState(false);
@@ -217,13 +232,15 @@ export function Evidence({
         if (event.currentTarget.open) setOpened(true);
       }}
     >
-      <summary>{`Evidence (${loaded ?? count})`}</summary>
+      <summary>{`${label} (${loaded ?? count})`}</summary>
       {opened && (
         <Files
           csrfToken={csrfToken}
-          sessionId={sessionId}
+          path={path}
+          gone={gone}
           late={late}
           onUpload={onUpload}
+          onRemove={onRemove}
           onCount={setLoaded}
         />
       )}

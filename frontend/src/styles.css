@@ -51,7 +51,8 @@ summary:focus-visible,
 h2:focus-visible,
 h3:focus-visible,
 h4:focus-visible,
-main:focus-visible {
+main:focus-visible,
+#quick-capture:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
@@ -483,4 +484,73 @@ input:disabled::file-selector-button {
 .graph .react-flow__controls-button svg {
   max-width: 1rem;
   max-height: 1rem;
+}
+.curriculum a {
+  color: var(--accent);
+}
+.quick-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 0.75rem;
+  color: var(--accent);
+}
+#quick-capture {
+  margin-bottom: 1.5rem;
+}
+.markdown p {
+  white-space: pre-wrap;
+}
+.markdown :is(h4, h5, h6) {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+/* These also have to win over .item-list. */
+.markdown ul,
+.markdown ol {
+  margin: 0 0 0.5rem;
+  padding-left: 1.5rem;
+}
+.markdown ul {
+  list-style: disc;
+}
+.markdown ol {
+  list-style: decimal;
+}
+.markdown ul li,
+.markdown ol li {
+  display: list-item;
+  margin: 0;
+}
+/* Smaller than the h4 item title, so a heading in a note is not read as one. */
+.material .markdown :is(h5, h6) {
+  font-size: 0.875rem;
+}
+.markdown code {
+  background: var(--background);
+  border-radius: 0.35rem;
+  padding: 0 0.25rem;
+}
+.markdown pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--background);
+}
+.markdown pre code {
+  padding: 0;
+}
+.material > summary {
+  padding-block: 0.6rem;
+  font-weight: 600;
+}
+.material[open] > summary {
+  margin-bottom: 0.5rem;
+}
+.material .item-list > li {
+  display: block;
+  margin: 0;
 }

@@ -2,11 +2,12 @@
 //! instead of failing after a read.
 
 use crate::{
+    attachments::Links,
     outbox::{self, Kind},
     practice::repository::Update,
 };
 use serde::Serialize;
-use sqlx::{FromRow, Result, SqliteConnection, SqlitePool};
+use sqlx::{FromRow, Result, SqlitePool};
 
 /// The exercise fields come from the revision the session started with.
 #[derive(FromRow, Serialize)]
@@ -232,17 +233,6 @@ pub async fn abandon(pool: &SqlitePool, owner_id: &str, id: &str, now: i64) -> R
     Ok(Update::Done)
 }
 
-/// A file linked to a session.
-#[derive(FromRow, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Evidence {
-    pub id: String,
-    pub name: String,
-    pub media_type: String,
-    pub byte_size: i64,
-    pub created_at: i64,
-}
-
 pub async fn exists(pool: &SqlitePool, owner_id: &str, id: &str) -> Result<bool> {
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM learning_sessions WHERE id = ? AND owner_id = ?)",
@@ -253,54 +243,16 @@ pub async fn exists(pool: &SqlitePool, owner_id: &str, id: &str) -> Result<bool>
     .await
 }
 
-/// Oldest first.
-pub async fn evidence(pool: &SqlitePool, owner_id: &str, id: &str) -> Result<Vec<Evidence>> {
-    sqlx::query_as(
-        "SELECT a.id, a.name, a.media_type, a.byte_size, a.created_at \
-         FROM learning_session_evidence e JOIN attachments a \
-         ON a.owner_id = e.owner_id AND a.id = e.attachment_id \
-         WHERE e.owner_id = ? AND e.session_id = ? ORDER BY a.created_at, a.id",
-    )
-    .bind(owner_id)
-    .bind(id)
-    .fetch_all(pool)
-    .await
-}
-
-/// A session or an attachment the owner does not have fails with a foreign key violation.
-pub async fn link_evidence(
-    connection: &mut SqliteConnection,
-    owner_id: &str,
-    id: &str,
-    attachment_id: &str,
-) -> Result<()> {
-    sqlx::query(
-        "INSERT INTO learning_session_evidence (owner_id, session_id, attachment_id) \
-         VALUES (?, ?, ?)",
-    )
-    .bind(owner_id)
-    .bind(id)
-    .bind(attachment_id)
-    .execute(connection)
-    .await?;
-    Ok(())
-}
-
-/// `false` if the owner's session has no such evidence.
-pub async fn unlink_evidence(
-    connection: &mut SqliteConnection,
-    owner_id: &str,
-    id: &str,
-    attachment_id: &str,
-) -> Result<bool> {
-    let deleted = sqlx::query(
-        "DELETE FROM learning_session_evidence \
-         WHERE owner_id = ? AND session_id = ? AND attachment_id = ?",
-    )
-    .bind(owner_id)
-    .bind(id)
-    .bind(attachment_id)
-    .execute(connection)
-    .await?;
-    Ok(deleted.rows_affected() > 0)
-}
+/// Evidence's link table. A session or an attachment the owner does not have fails with a foreign
+/// key violation.
+pub const EVIDENCE: Links = Links {
+    // Oldest first.
+    list: "SELECT a.id, a.name, a.media_type, a.byte_size, a.created_at \
+        FROM learning_session_evidence e JOIN attachments a \
+        ON a.owner_id = e.owner_id AND a.id = e.attachment_id \
+        WHERE e.owner_id = ? AND e.session_id = ? ORDER BY a.created_at, a.id",
+    insert: "INSERT INTO learning_session_evidence (owner_id, session_id, attachment_id) \
+        VALUES (?, ?, ?)",
+    delete: "DELETE FROM learning_session_evidence \
+        WHERE owner_id = ? AND session_id = ? AND attachment_id = ?",
+};

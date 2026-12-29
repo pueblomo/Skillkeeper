@@ -30,6 +30,12 @@ import { CompetencyPicker, exerciseParts } from './parts';
 
 const MAX_MINUTES = 1440;
 
+const evidenceOf = (sessionId: string) => ({
+  path: `sessions/${sessionId}/evidence`,
+  label: 'Evidence',
+  gone: 'This session no longer exists.',
+});
+
 const messages: Record<number, string> = {
   0: 'Could not reach the server.',
   400: 'Check the duration and the text length.',
@@ -225,7 +231,7 @@ function HistoryEntry({
       />
       <Evidence
         csrfToken={csrfToken}
-        sessionId={session.id}
+        {...evidenceOf(session.id)}
         count={session.evidenceCount}
         late={late}
         onUpload={onUpload}
@@ -425,7 +431,7 @@ export function SessionPanel({
                 <Evidence
                   key={current.id}
                   csrfToken={account.csrfToken}
-                  sessionId={current.id}
+                  {...evidenceOf(current.id)}
                   count={current.evidenceCount}
                   onUpload={(upload) => uploaded(current.id, upload)}
                 />

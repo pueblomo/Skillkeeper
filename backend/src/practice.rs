@@ -6,6 +6,8 @@ mod domain;
 mod repository;
 mod session;
 
+pub(crate) use domain::distinct;
+
 use crate::attachments::Attachments;
 use axum::Router;
 use sqlx::SqlitePool;

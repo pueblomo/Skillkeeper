@@ -208,10 +208,13 @@ type Editing = { skill: Skill | null; competency: Competency | null };
 
 export function CurriculumPanel({
   account,
+  lead,
   detail,
   children,
 }: {
   account: Account;
+  /** Rendered first, once loaded. */
+  lead?: ReactNode;
   /**
    * More about a competency, below it. While `setDraft` says that it holds typed text, the
    * competency stays listed.
@@ -608,6 +611,7 @@ export function CurriculumPanel({
 
   return (
     <div className="curriculum">
+      {lead}
       {loadError && <div className="field">{loadError}</div>}
       <div className="field">
         <label htmlFor={`${prefix}-show`}>Show</label>

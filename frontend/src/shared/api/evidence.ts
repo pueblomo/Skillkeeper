@@ -27,11 +27,12 @@ export type EvidenceList = {
   items: EvidenceFile[];
 };
 
+/** `path` is a parent's files, such as `sessions/{id}/evidence`. */
 export async function listEvidence(
-  sessionId: string,
+  path: string,
   signal?: AbortSignal,
 ): Promise<EvidenceList> {
-  const response = await request(`sessions/${sessionId}/evidence`, {
+  const response = await request(path, {
     signal: signal ?? null,
   });
   const data = await body(response);
@@ -53,21 +54,19 @@ export async function listEvidence(
 /** A server that refuses a large file early looks like a lost connection, so it is not sent. */
 export async function uploadEvidence(
   csrfToken: string,
-  sessionId: string,
+  path: string,
   file: File,
   maxBytes: number,
 ): Promise<void> {
   if (file.size > maxBytes) throw new ApiFailure(413);
-  await request(
-    `sessions/${sessionId}/evidence/${encodeURIComponent(file.name)}`,
-    { method: 'POST', headers: { 'X-CSRF-Token': csrfToken }, body: file },
-  );
+  await request(`${path}/${encodeURIComponent(file.name)}`, {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': csrfToken },
+    body: file,
+  });
 }
 
-export const removeEvidence = (
-  csrfToken: string,
-  sessionId: string,
-  id: string,
-) => write(csrfToken, 'DELETE', `sessions/${sessionId}/evidence/${id}`);
+export const removeEvidence = (csrfToken: string, path: string, id: string) =>
+  write(csrfToken, 'DELETE', `${path}/${id}`);
 
 export const attachmentUrl = (id: string) => `/api/v1/attachments/${id}`;
