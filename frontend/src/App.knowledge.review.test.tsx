@@ -69,8 +69,15 @@ it('keeps a failed upload visible after its Files section is gone', async () => 
   if (!form) throw new Error('no upload form');
   fireEvent.submit(form);
   fireEvent.click(screen.getByRole('button', { name: 'Edit Draft' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   answer(Response.json({ error: 'unsupported' }, { status: 415 }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'a.txt was not added to Draft.',
   );
+});
+
+it('closes a long fence only with one as long', () => {
+  const view = show(['````', '```', 'code', '```', '````', 'after'].join('\n'));
+  expect(view.querySelector('pre')?.textContent).toBe('```\ncode\n```');
+  expect(view.querySelector('p')).toHaveTextContent('after');
 });

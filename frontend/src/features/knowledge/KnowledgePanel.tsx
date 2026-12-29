@@ -229,7 +229,7 @@ export function KnowledgePanel({
   const [filters, setFilters] = useState(noFilters);
   // The item as it was when Edit was pressed, so a stale form cannot overwrite.
   const [editing, setEditing] = useState<KnowledgeItem | null>(null);
-  // The last upload into each item, whose Files section may be gone when it fails.
+  // The last upload into each item. A failure stays until one succeeds, as its Files section may be gone.
   const [uploads, setUploads] = useState<Record<string, Upload>>({});
   const {
     data: items,
@@ -246,7 +246,6 @@ export function KnowledgePanel({
   } = usePanel(listKnowledge, messageFor);
 
   const change = (next: Partial<Filters>) => {
-    forgetSeen();
     setFilters((previous) => ({ ...previous, ...next }));
   };
 
@@ -290,7 +289,6 @@ export function KnowledgePanel({
 
   function open(item: KnowledgeItem | null) {
     clearError();
-    if (item) forgetSeen();
     setEditing(item);
   }
 
@@ -309,12 +307,9 @@ export function KnowledgePanel({
   ]
     .filter(Boolean)
     .sort();
-  const filesShown = new Set(
-    shown.filter(({ id }) => id !== editing?.id).map(({ id }) => id),
-  );
   const lost = (items ?? []).flatMap(({ id, title }) => {
     const upload = uploads[id];
-    return upload?.failure && !filesShown.has(id)
+    return upload?.failure
       ? [
           {
             id,
@@ -323,15 +318,6 @@ export function KnowledgePanel({
         ]
       : [];
   });
-
-  /** Before Files sections go: a failure so far was seen there, only a later one is lost. */
-  function forgetSeen() {
-    setUploads((before) =>
-      Object.fromEntries(
-        Object.entries(before).filter(([id]) => !filesShown.has(id)),
-      ),
-    );
-  }
 
   return (
     <section className="status-card" aria-labelledby={`${prefix}-heading`}>
@@ -419,6 +405,7 @@ export function KnowledgePanel({
                         label="Files"
                         gone="This item no longer exists."
                         count={item.fileCount}
+                        late={uploads[item.id]}
                         onUpload={(upload) => {
                           setUploads((all) => ({ ...all, [item.id]: upload }));
                           if (!upload.failure) void reload();

@@ -73,7 +73,7 @@ function inline(source: string): ReactNode[] {
   return parts;
 }
 
-const fence = /^```[^`]*$/;
+const fence = /^(```+)[^`]*$/;
 const headingLine = /^(#{1,6}) +(.*)$/;
 const bulletLine = /^[-*] +(.*)$/;
 const numberLine = /^\d+\. +(.*)$/;
@@ -101,7 +101,11 @@ function blocks(source: string, top: number): ReactNode[] {
     if (!line.trim()) at += 1;
     else if (fence.test(line)) {
       at += 1;
-      const code = take((next) => !fence.test(next));
+      // Only a fence at least as long closes it, so it can quote shorter ones.
+      const ticks = fence.exec(line)?.[1] ?? '';
+      const code = take(
+        (next) => !(next.startsWith(ticks) && fence.test(next)),
+      );
       at += 1;
       found.push(
         <pre key={key}>

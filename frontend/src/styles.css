@@ -492,7 +492,7 @@ input:disabled::file-selector-button {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-top: 0.75rem;
+  margin-bottom: 0.75rem;
   color: var(--accent);
 }
 #quick-capture {

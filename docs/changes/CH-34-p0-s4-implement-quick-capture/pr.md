@@ -19,6 +19,12 @@ Code review:
 - minor, bare URL ending in a parenthesis: fixed.
 - nit, stale blocker in this file: fixed.
 
+Round 2:
+- minor, failed upload lost when its Files section was rebuilt: fixed (design and code review).
+- minor, "Quick capture" link sat closer to the "Show" filter than to the sign-in card: fixed.
+- minor, no test for the 413 mapping on the routes: fixed, in `backend/tests/knowledge_body_limit.rs`.
+- minor, a fence of four backticks was not a fence: fixed. Only a fence at least as long closes it.
+
 ## Decisions made without the human
 - `FilterSelect` moved to `shared/ui/form`.
 - `Evidence` got an optional `onRemove`, so an item's file count follows a removal.
