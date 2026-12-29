@@ -1,7 +1,7 @@
 ---
 id: CH-34-p0-s4-implement-quick-capture
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Quick Capture and knowledge inbox — plan
@@ -136,10 +136,10 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src/App.knowled
 ```
 
 ## Open questions
-- [ ] Which Markdown is needed? Default: the common subset in `spec.md` point 18, with our own small renderer and no new dependency. Tables, nested lists and images show as typed text.
-- [ ] What does "optional attachment reference" mean? Default: files are uploaded to an item, several allowed, with the same controls as session evidence.
-- [ ] Where does quick capture live? Default: a "Knowledge" section above "Practice session", with a "Quick capture" link near the top that jumps to its form.
-- [ ] May the kind of an item be changed later? Default: no.
-- [ ] Is delete needed? Default: no, only the status "Archived".
-- [ ] The change will exceed the 800-line diff limit. Split it? Default: no, one change.
-- [ ] May the change add migration `0008_knowledge.sql` and extend `frontend/e2e/auth.spec.ts`? Default: yes.
+- [x] Which Markdown is needed? Default: the common subset in `spec.md` point 18, with our own small renderer and no new dependency. Tables, nested lists and images show as typed text. → the common subset in `spec.md` point 18, with our own small renderer and no new dependency. Tables, nested lists and images show as typed text (default)
+- [x] What does "optional attachment reference" mean? Default: files are uploaded to an item, several allowed, with the same controls as session evidence. → files are uploaded to an item, several allowed, with the same controls as session evidence (default)
+- [x] Where does quick capture live? Default: a "Knowledge" section above "Practice session", with a "Quick capture" link near the top that jumps to its form. → a "Knowledge" section above "Practice session", with a "Quick capture" link near the top that jumps to its form (default)
+- [x] May the kind of an item be changed later? Default: no. → no (default)
+- [x] Is delete needed? Default: no, only the status "Archived". → no, only the status "Archived" (default)
+- [x] The change will exceed the 800-line diff limit. Split it? Default: no, one change. → no, one change (default)
+- [x] May the change add migration `0008_knowledge.sql` and extend `frontend/e2e/auth.spec.ts`? Default: yes. → yes (default)
