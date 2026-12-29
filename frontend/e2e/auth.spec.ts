@@ -65,6 +65,8 @@ test('first-run setup, sign-out and sign-in against the real server', async ({
     page.getByRole('button', { name: 'Remove Testing from Go' }),
   ).toBeVisible();
 
+  await show.selectOption({ label: 'Active' });
+
   // CH-34 requirements 1-5 and 20-23 against the real server.
   const knowledge = page.getByRole('region', { name: 'Knowledge' });
   const capture = knowledge.locator('#quick-capture');
