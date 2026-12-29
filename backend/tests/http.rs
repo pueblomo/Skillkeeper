@@ -26,6 +26,8 @@ async fn fixture() -> (TempDir, Router) {
     fs::write(dir.path().join("private.txt"), "private").expect("private file");
     let data = tempfile::tempdir_in(dir.path()).expect("data directory");
     let router = build(dir.path(), &data).await.expect("valid app");
+    // `/health` reads the database, so it lives as long as `dir`.
+    let _ = data.keep();
     (dir, router)
 }
 
