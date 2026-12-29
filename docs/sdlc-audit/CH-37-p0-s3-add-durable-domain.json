@@ -1,0 +1,217 @@
+{
+  "avoided_rounds": 0,
+  "dropped_findings": 1,
+  "escaped": null,
+  "failed_checks": [],
+  "human_comments": 3,
+  "id": "CH-37-p0-s3-add-durable-domain",
+  "merge": "human",
+  "outcome": null,
+  "proof_recovery": [],
+  "providers": [
+    "claude"
+  ],
+  "questions": 3,
+  "rejection_reasons": null,
+  "rejections": 0,
+  "runs": [
+    {
+      "cycle": 0,
+      "ms": 2000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 1,
+      "status": "failed",
+      "tokens": {
+        "planner": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 0,
+          "output": 0,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 1000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 2,
+      "status": "failed",
+      "tokens": {
+        "planner": {
+          "cache_read": 0,
+          "cache_write": 0,
+          "input": 0,
+          "output": 0,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 120000,
+      "provider": "claude",
+      "result": null,
+      "role": "planner",
+      "round": 3,
+      "status": "done",
+      "tokens": {
+        "planner": {
+          "cache_read": 528730,
+          "cache_write": 83261,
+          "input": 16,
+          "output": 17777,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 126000,
+      "provider": "claude",
+      "result": null,
+      "role": "tester",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "tester": {
+          "cache_read": 416868,
+          "cache_write": 69113,
+          "input": 14,
+          "output": 18043,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": "red: publish_in_a_rolled_back_transaction_leaves_no_event, an_event_written_before_the_consumer_is_delivered_once, duplicate_delivery_records_one_consumption_key, a_consumed_delivery_that_then_fails_is_not_repeated, an_interrupted_worker_delivers_again_after_restart, failures_back_off_and_stop_after_five_attempts, poison_events_do_not_block_others, a_round_is_bounded, an_idle_round_changes_nothing, the_running_worker_picks_up_new_events, each_failed_attempt_is_logged, health_reports_given_up_deliveries, a_session_without_its_event_stays_running",
+      "ms": 4000,
+      "provider": "claude",
+      "red": true,
+      "result": "FAIL",
+      "role": "checks",
+      "round": 1,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 167000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 750412,
+          "cache_write": 78623,
+          "input": 20,
+          "output": 14759,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 48000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 2,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 52000,
+      "provider": "claude",
+      "result": [
+        0,
+        1,
+        0,
+        0
+      ],
+      "role": "reviewer",
+      "round": 1,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 440454,
+          "cache_write": 66300,
+          "input": 14,
+          "output": 6636,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "ms": 77000,
+      "provider": "claude",
+      "result": null,
+      "role": "builder",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "builder": {
+          "cache_read": 376985,
+          "cache_write": 45397,
+          "input": 14,
+          "output": 3906,
+          "runs": 1
+        }
+      }
+    },
+    {
+      "cycle": 0,
+      "failed_check": null,
+      "ms": 73000,
+      "provider": "claude",
+      "red": false,
+      "result": "PASS",
+      "role": "checks",
+      "round": 3,
+      "status": "done",
+      "tokens": null
+    },
+    {
+      "cycle": 0,
+      "ms": 53000,
+      "provider": "claude",
+      "result": [
+        0,
+        0,
+        1,
+        0
+      ],
+      "role": "reviewer",
+      "round": 2,
+      "status": "done",
+      "tokens": {
+        "reviewer": {
+          "cache_read": 238818,
+          "cache_write": 39488,
+          "input": 10,
+          "output": 3537,
+          "runs": 1
+        }
+      }
+    }
+  ],
+  "stops": [
+    "gates-not-ready",
+    "start-failed",
+    "risk-approval"
+  ],
+  "tester_rounds": 1,
+  "verify_fails": 0,
+  "version": 4
+}
