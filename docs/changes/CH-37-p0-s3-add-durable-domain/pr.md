@@ -27,7 +27,7 @@ Also passing: `cargo fmt --check`, `gates.py policy`, `prettier --check`. No fro
 
 Edge cases tested: rollback, late consumer, duplicate delivery, interrupted worker, retry limit, panic, timeout, unknown type, idle round.
 
-Dependencies: none added. Security: the public `/health` shows only a total. Resources: one task, one query per consumer every 5 s, plus one insert statement that writes nothing when idle. With no consumer the worker runs no query.
+Dependencies: none added. Security: the public `/health` shows only a total. Resources: one task; per consumer every 5 s one insert that writes nothing when idle, and one select. With no consumer the worker runs no query.
 
 Schema: new migration `0008_event_deliveries.sql` (owner review).
 
@@ -40,7 +40,7 @@ none
 - Retry waits start from the round's time plus the time already spent in the round, so slow handlers do not shorten them.
 - A fifth attempt that is still running already counts as given up (spec: not done and `attempts >= 5`).
 - The fixture in `backend/tests/http.rs` now keeps its database directory, because `/health` reads it. No assertion changed.
-- The diff is over the 800-line limit (about 1,080 lines without the change folder). About 580 are tests.
+- The diff is over the 800-line limit (1,013 changed lines without the change folder). 584 of them are tests.
 
 ## Follow-ups
 
