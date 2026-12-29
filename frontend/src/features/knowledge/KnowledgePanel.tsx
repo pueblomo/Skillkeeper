@@ -20,7 +20,7 @@ import {
   TextField,
 } from '../../shared/ui/form';
 import { usePanel } from '../../shared/ui/usePanel';
-import { Evidence } from '../practice/Evidence';
+import { Evidence, type Upload } from '../practice/Evidence';
 import {
   CompetencyPicker,
   competencyNames,
@@ -47,6 +47,14 @@ const matches = (item: KnowledgeItem, filters: Filters) =>
   (filters.status === 'ALL' || item.status === filters.status) &&
   (!filters.tag || item.tags.includes(filters.tag)) &&
   (!filters.competency || item.competencyIds.includes(filters.competency));
+
+/** The form's fields. A pasted space around a URL is invisible, so it is not sent. */
+function formData(form: HTMLFormElement) {
+  const data = new FormData(form);
+  const source = data.get('source');
+  if (typeof source === 'string') data.set('source', source.trim());
+  return data;
+}
 
 /** Title, source and text, which capture and edit share. */
 function ItemFields({ kind, item }: { kind: Kind; item?: KnowledgeItem }) {
@@ -201,7 +209,7 @@ function ItemDetail({
         <h3>{item.title}</h3>
         <span className="status-detail">{facts.join(' · ')}</span>
       </summary>
-      <Content item={item} />
+      <Content item={item} top={4} />
       <Parts
         parts={[
           ['Competencies', competencyNames(item.competencyIds, competencies)],
@@ -221,6 +229,8 @@ export function KnowledgePanel({
   const [filters, setFilters] = useState(noFilters);
   // The item as it was when Edit was pressed, so a stale form cannot overwrite.
   const [editing, setEditing] = useState<KnowledgeItem | null>(null);
+  // The last upload into each item, whose Files section may be gone when it fails.
+  const [uploads, setUploads] = useState<Record<string, Upload>>({});
   const {
     data: items,
     loadFailed,
@@ -235,24 +245,26 @@ export function KnowledgePanel({
     retry,
   } = usePanel(listKnowledge, messageFor);
 
-  const change = (next: Partial<Filters>) =>
+  const change = (next: Partial<Filters>) => {
+    forgetSeen();
     setFilters((previous) => ({ ...previous, ...next }));
+  };
 
   function capture(form: HTMLFormElement, done: () => void) {
-    const fields = Object.fromEntries(new FormData(form));
+    const fields = Object.fromEntries(formData(form));
     void write(
       'capture',
       () => save(account.csrfToken, 'knowledge', fields),
       () => {
         done();
-        setFilters(noFilters);
+        change(noFilters);
       },
     );
   }
 
   function update(event: FormEvent<HTMLFormElement>, item: KnowledgeItem) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const data = formData(event.currentTarget);
     const tags = String(data.get('tags'))
       .split(',')
       .map((tag) => tag.trim())
@@ -278,6 +290,7 @@ export function KnowledgePanel({
 
   function open(item: KnowledgeItem | null) {
     clearError();
+    if (item) forgetSeen();
     setEditing(item);
   }
 
@@ -296,6 +309,29 @@ export function KnowledgePanel({
   ]
     .filter(Boolean)
     .sort();
+  const filesShown = new Set(
+    shown.filter(({ id }) => id !== editing?.id).map(({ id }) => id),
+  );
+  const lost = (items ?? []).flatMap(({ id, title }) => {
+    const upload = uploads[id];
+    return upload?.failure && !filesShown.has(id)
+      ? [
+          {
+            id,
+            text: `${upload.name} was not added to ${title}. ${upload.failure}`,
+          },
+        ]
+      : [];
+  });
+
+  /** Before Files sections go: a failure so far was seen there, only a later one is lost. */
+  function forgetSeen() {
+    setUploads((before) =>
+      Object.fromEntries(
+        Object.entries(before).filter(([id]) => !filesShown.has(id)),
+      ),
+    );
+  }
 
   return (
     <section className="status-card" aria-labelledby={`${prefix}-heading`}>
@@ -303,6 +339,11 @@ export function KnowledgePanel({
         Knowledge
       </h2>
       <CaptureForm error={error} pending={pending} onCapture={capture} />
+      {lost.map(({ id, text }) => (
+        <p key={id} className="form-error" role="alert">
+          {text}
+        </p>
+      ))}
       {loadFailed && (
         <div className="field">
           <p className="form-error" role="alert">
@@ -378,7 +419,10 @@ export function KnowledgePanel({
                         label="Files"
                         gone="This item no longer exists."
                         count={item.fileCount}
-                        onUpload={() => void reload()}
+                        onUpload={(upload) => {
+                          setUploads((all) => ({ ...all, [item.id]: upload }));
+                          if (!upload.failure) void reload();
+                        }}
                         onRemove={() => void reload()}
                       />
                       <button

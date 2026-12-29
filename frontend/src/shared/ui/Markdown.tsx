@@ -27,7 +27,9 @@ function urlEnd(found: string) {
   let end = found.length;
   while (end > 0) {
     const last = found.charAt(end - 1);
-    const unopened = last === ')' && !found.slice(0, end - 1).includes('(');
+    const url = found.slice(0, end);
+    const unopened =
+      last === ')' && url.split(')').length > url.split('(').length;
     if (!unopened && !'.,;:!?\'"*]'.includes(last)) break;
     end -= 1;
   }
@@ -71,7 +73,7 @@ function inline(source: string): ReactNode[] {
   return parts;
 }
 
-const fence = /^```/;
+const fence = /^```[^`]*$/;
 const headingLine = /^(#{1,6}) +(.*)$/;
 const bulletLine = /^[-*] +(.*)$/;
 const numberLine = /^\d+\. +(.*)$/;
@@ -81,7 +83,7 @@ const startsBlock = (line: string) =>
     start.test(line),
   );
 
-function blocks(source: string): ReactNode[] {
+function blocks(source: string, top: number): ReactNode[] {
   const lines = source.split(/\r?\n/);
   const found: ReactNode[] = [];
   let at = 0;
@@ -108,18 +110,22 @@ function blocks(source: string): ReactNode[] {
       );
     } else if (heading) {
       at += 1;
-      // Below the item's own h3.
-      const level = Math.min(3 + (heading[1]?.length ?? 1), 6);
+      const level = Math.min(top - 1 + (heading[1]?.length ?? 1), 6);
       const Heading = `h${level}` as 'h4' | 'h5' | 'h6';
       found.push(<Heading key={key}>{inline(heading[2] ?? '')}</Heading>);
     } else if (list) {
-      const Tag = list === bulletLine ? 'ul' : 'ol';
+      const items = take((next) => list.test(next)).map((entry, index) => (
+        <li key={index}>{inline(list.exec(entry)?.[1] ?? '')}</li>
+      ));
       found.push(
-        <Tag key={key}>
-          {take((next) => list.test(next)).map((entry, index) => (
-            <li key={index}>{inline(list.exec(entry)?.[1] ?? '')}</li>
-          ))}
-        </Tag>,
+        list === bulletLine ? (
+          <ul key={key}>{items}</ul>
+        ) : (
+          // The typed number, so a list split by a blank line or code goes on.
+          <ol key={key} start={parseInt(line, 10)}>
+            {items}
+          </ol>
+        ),
       );
     } else {
       const text = take((next) => !startsBlock(next));
@@ -129,7 +135,8 @@ function blocks(source: string): ReactNode[] {
   return found;
 }
 
-export function Markdown({ source }: { source: string }) {
+/** `top` is the level of a `#` heading: one below the item's own title. */
+export function Markdown({ source, top }: { source: string; top: 4 | 5 }) {
   if (!source.trim()) return null;
-  return <div className="markdown">{blocks(source)}</div>;
+  return <div className="markdown">{blocks(source, top)}</div>;
 }

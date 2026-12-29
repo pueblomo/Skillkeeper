@@ -74,43 +74,43 @@ export function App() {
         </section>
         <AuthPanel>
           {(account) => (
-            <>
-              <a className="quick-link" href="#quick-capture">
-                Quick capture
-              </a>
-              <CurriculumPanel
-                key={account.userId}
-                account={account}
-                detail={(competency, setDraft) => (
-                  <>
-                    <MasteryPanel
-                      csrfToken={account.csrfToken}
-                      competency={competency}
-                      setDraft={setDraft}
-                    />
-                    <Material competencyId={competency.id} />
-                  </>
-                )}
-              >
-                {(competencies) => (
-                  <>
-                    <KnowledgePanel
-                      account={account}
-                      competencies={competencies}
-                    />
-                    <SessionPanel account={account} competencies={competencies}>
-                      {(session) => (
-                        <ExercisePanel
-                          account={account}
-                          competencies={competencies}
-                          session={session}
-                        />
-                      )}
-                    </SessionPanel>
-                  </>
-                )}
-              </CurriculumPanel>
-            </>
+            <CurriculumPanel
+              key={account.userId}
+              account={account}
+              lead={
+                <a className="quick-link" href="#quick-capture">
+                  Quick capture
+                </a>
+              }
+              detail={(competency, setDraft) => (
+                <>
+                  <MasteryPanel
+                    csrfToken={account.csrfToken}
+                    competency={competency}
+                    setDraft={setDraft}
+                  />
+                  <Material competencyId={competency.id} />
+                </>
+              )}
+            >
+              {(competencies) => (
+                <>
+                  <KnowledgePanel
+                    account={account}
+                    competencies={competencies}
+                  />
+                  <SessionPanel account={account} competencies={competencies}>
+                    {(session) => (
+                      <ExercisePanel
+                        account={account}
+                        competencies={competencies}
+                        session={session}
+                      />
+                    )}
+                  </SessionPanel>
+                </>
+              )}
+            </CurriculumPanel>
           )}
         </AuthPanel>
       </main>

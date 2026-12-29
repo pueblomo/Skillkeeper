@@ -522,6 +522,10 @@ input:disabled::file-selector-button {
   display: list-item;
   margin: 0;
 }
+/* Smaller than the h4 item title, so a heading in a note is not read as one. */
+.material .markdown :is(h5, h6) {
+  font-size: 0.875rem;
+}
 .markdown code {
   background: var(--background);
   border-radius: 0.35rem;

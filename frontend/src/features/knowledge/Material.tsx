@@ -5,7 +5,7 @@ import { isWebUrl, Markdown, WebLink } from '../../shared/ui/Markdown';
 import { usePanel } from '../../shared/ui/usePanel';
 
 /** The source and body of an item. */
-export function Content({ item }: { item: KnowledgeItem }) {
+export function Content({ item, top }: { item: KnowledgeItem; top: 4 | 5 }) {
   return (
     <>
       {item.kind === 'LINK' && (
@@ -20,7 +20,7 @@ export function Content({ item }: { item: KnowledgeItem }) {
       {item.kind === 'BOOK' && item.source && (
         <Parts parts={[['Book reference', item.source]]} />
       )}
-      <Markdown source={item.body} />
+      <Markdown source={item.body} top={top} />
     </>
   );
 }
@@ -66,7 +66,7 @@ function Linked({ competencyId }: { competencyId: string }) {
               <p className="status-detail">
                 {sentence(item.kind)} · {sentence(item.status)}
               </p>
-              <Content item={item} />
+              <Content item={item} top={5} />
             </li>
           ))}
         </ul>

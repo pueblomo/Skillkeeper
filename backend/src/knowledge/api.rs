@@ -13,6 +13,8 @@ use axum::{
     body::Body,
     extract::{DefaultBodyLimit, Path, State},
     http::StatusCode,
+    middleware::map_response,
+    response::{IntoResponse, Response},
     routing::{get, post, put},
 };
 use serde::Deserialize;
@@ -32,6 +34,7 @@ pub(crate) fn router(pool: SqlitePool, attachments: Attachments) -> Router {
         .route("/knowledge", get(items).post(create))
         .route("/knowledge/{id}", put(update))
         .layer(DefaultBodyLimit::max(BODY_BYTES))
+        .layer(map_response(too_large_is_invalid))
         .with_state(pool);
     // No body limit here: `Attachments::receive` enforces its own.
     let files = Router::new()
@@ -40,6 +43,14 @@ pub(crate) fn router(pool: SqlitePool, attachments: Attachments) -> Router {
         .route("/knowledge/{id}/files/{file}", post(add).delete(remove))
         .with_state(attachments);
     items.merge(files)
+}
+
+/// The size is one of the input limits, so it answers like the others.
+async fn too_large_is_invalid(response: Response) -> Response {
+    if response.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        return INVALID.into_response();
+    }
+    response
 }
 
 #[derive(Deserialize)]
@@ -202,4 +213,20 @@ async fn remove(
     Path((id, file)): Path<(String, String)>,
 ) -> Result<StatusCode, ApiError> {
     FILES.detach(attachments, owner.user_id, id, file).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn only_an_oversized_body_becomes_invalid_input() {
+        let status = |from: StatusCode| async move {
+            too_large_is_invalid(from.into_response()).await.status()
+        };
+        let large = status(StatusCode::PAYLOAD_TOO_LARGE).await;
+        assert_eq!(large, StatusCode::BAD_REQUEST);
+        let other = status(StatusCode::UNPROCESSABLE_ENTITY).await;
+        assert_eq!(other, StatusCode::UNPROCESSABLE_ENTITY);
+    }
 }

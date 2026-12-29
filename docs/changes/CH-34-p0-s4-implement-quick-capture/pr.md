@@ -5,7 +5,19 @@ Add a `knowledge` backend module (one migration, six routes) and a "Knowledge" s
 Plan: `docs/changes/CH-34-p0-s4-implement-quick-capture/plan.md`
 
 ## Open findings
-- Blocker (needs a human): `backend/tests/knowledge.rs:919` expects `mediaType` `text/plain; charset=utf-8`. Uploads store `text/plain`, the download header is that stored value, and the spec says the list answers "as evidence". With the string changed to `text/plain`, all 12 tests in the file pass.
+Design review:
+- minor, "Quick capture" link before the curriculum loaded: fixed.
+- minor, lost file upload failure: fixed.
+- nit, `#` heading looks like an item title: fixed.
+
+Code review:
+- major, over 128 KiB answered 413: fixed.
+- major, line starting with inline triple backticks: fixed.
+- major, numbered lists lost their numbers: fixed.
+- minor, lost file upload failure: fixed.
+- minor, URL with surrounding spaces refused: fixed.
+- minor, bare URL ending in a parenthesis: fixed.
+- nit, stale blocker in this file: fixed.
 
 ## Decisions made without the human
 - `FilterSelect` moved to `shared/ui/form`.
