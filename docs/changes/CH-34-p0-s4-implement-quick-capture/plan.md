@@ -144,3 +144,8 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src/App.knowled
 - [x] Is delete needed? Default: no, only the status "Archived". → no, only the status "Archived" (default)
 - [x] The change will exceed the 800-line diff limit. Split it? Default: no, one change. → no, one change (default)
 - [x] May the change add migration `0009_knowledge.sql` and extend `frontend/e2e/auth.spec.ts`? Default: yes. → yes (default)
+
+## Build notes
+- `FilterSelect` moved from `ExercisePanel` to `shared/ui/form`, so both panels use it.
+- `Evidence` also takes an optional `onRemove`, so an item's file count follows a removal.
+- `frontend/e2e/auth.spec.ts` already had the capture flow from the test commit; it is unchanged.
