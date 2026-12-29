@@ -8,6 +8,7 @@ audit_dir      = "docs/sdlc-audit"
 setup          = ["cd frontend && npm ci --ignore-scripts", 'cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo fetch --locked']
 setup_network  = true
 max_diff_lines = 800
+merge = "auto"
 
 # The CI commands (.github/workflows/quality-gates.yml), cheapest first. Offline: no `+toolchain`
 # (no rustup here) and no audits; coverage for Rust, e2e, image, CodeQL, audits and Gitleaks are CI only.
