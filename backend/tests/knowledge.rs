@@ -916,7 +916,7 @@ async fn files_are_uploaded_listed_downloaded_and_removed() {
         json!([{
             "id": file,
             "name": "notes.txt",
-            "mediaType": "text/plain; charset=utf-8",
+            "mediaType": "text/plain",
             "byteSize": 9,
             "createdAt": created,
         }])
