@@ -1,7 +1,7 @@
 ---
 id: CH-37-p0-s3-add-durable-domain
 stage: plan
-status: draft
+status: accepted
 ---
 
 # [P0][S3] Add durable domain-event outbox and idempotent handlers — plan
@@ -78,4 +78,4 @@ cd backend && CARGO_HOME="$PWD/target/cargo-home" cargo test --locked --offline 
 ```
 
 ## Open questions
-- [ ] May the public `/health` show the total number of given-up deliveries (no ids, types or users)? Default: yes, as `failedEvents`, only when above 0.
+- [x] May the public `/health` show the total number of given-up deliveries (no ids, types or users)? Default: yes, as `failedEvents`, only when above 0. → yes, as `failedEvents`, only when above 0 (default)
