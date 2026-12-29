@@ -33,14 +33,15 @@ Schema: new migration `0008_event_deliveries.sql` (owner review).
 
 ## Open findings
 
-none
+- major, retry wait counted from the start of the attempt: fixed. `fail` now sets the wait from the handler's end; `backend/tests/outbox_slow.rs` covers it.
+- minor, an attempt cut off by a crash leaves no `last_error`: declined: the dashboard told the builder to ignore it, its quote is not at the line it names.
 
 ## Decisions made without the human
 
-- Retry waits start from the round's time plus the time already spent in the round, so slow handlers do not shorten them.
+- Retry waits start when the failed attempt ends. The claim also sets a wait from the attempt's start, which only applies after a crash.
 - A fifth attempt that is still running already counts as given up (spec: not done and `attempts >= 5`).
 - The fixture in `backend/tests/http.rs` now keeps its database directory, because `/health` reads it. No assertion changed.
-- The diff is over the 800-line limit (1,013 changed lines without the change folder). 584 of them are tests.
+- The diff is over the 800-line limit (about 1,070 changed lines without the change folder). More than half are tests.
 
 ## Follow-ups
 

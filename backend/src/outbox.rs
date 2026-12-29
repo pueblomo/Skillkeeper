@@ -100,7 +100,9 @@ pub async fn run_once(pool: &SqlitePool, consumers: &[Consumer], now: i64) -> sq
                          {attempt}: {error}",
                         consumer.name
                     );
-                    repository::fail(pool, consumer.name, id, error).await?;
+                    // The wait starts when the attempt ends; `claim`'s value only covers a crash.
+                    let next = clock() + domain::retry_wait(due.attempts);
+                    repository::fail(pool, consumer.name, id, next, error).await?;
                 }
             }
         }

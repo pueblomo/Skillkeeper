@@ -136,13 +136,15 @@ pub(super) async fn fail(
     pool: &SqlitePool,
     consumer: &str,
     event_id: i64,
+    next_attempt_at: i64,
     error: &str,
 ) -> sqlx::Result<()> {
     sqlx::query(
-        "UPDATE event_deliveries SET last_error = ? \
+        "UPDATE event_deliveries SET last_error = ?, next_attempt_at = ? \
          WHERE consumer = ? AND event_id = ? AND done_at IS NULL",
     )
     .bind(error)
+    .bind(next_attempt_at)
     .bind(consumer)
     .bind(event_id)
     .execute(pool)
