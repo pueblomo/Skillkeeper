@@ -1,7 +1,7 @@
 ---
 id: CH-34-p0-s4-implement-quick-capture
 stage: plan
-status: draft
+status: accepted
 ---
 
 # Quick Capture and knowledge inbox — plan
