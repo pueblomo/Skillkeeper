@@ -51,7 +51,17 @@ curl --fail http://127.0.0.1:8080/health
 docker compose ps
 ```
 
-Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness. The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and keeps the SQLite database and uploaded files on a named volume at `/data`. `docker compose down` stops the service without deleting the data volume. Keep the port local/private and do not expose it publicly. No Hermes connection is made.
+Open http://127.0.0.1:8080. The health endpoint returns `{"status":"ok"}` when the HTTP process is running. It does not assert database or AI readiness; the field `failedEvents` and `"status":"degraded"` are described under [Domain events](#domain-events). The container runs as UID/GID 10001, uses a read-only root filesystem in Compose, and keeps the SQLite database and uploaded files on a named volume at `/data`. `docker compose down` stops the service without deleting the data volume. Keep the port local/private and do not expose it publicly. No Hermes connection is made.
+
+### Domain events
+
+Completed sessions and confirmed assessments are stored as events in the same transaction as the change. A worker delivers each event to each consumer at least once, with at most five attempts (waits of 10 s, 1 min, 5 min and 30 min). This build has no consumer yet, so events only wait.
+
+Each failed attempt is logged. When deliveries are given up, `/health` adds their number as `failedEvents`; if it cannot count them, the status is `degraded` (still HTTP 200). To retry them after fixing the cause, stop the server and run this on `skillkeeper.db`:
+
+```sql
+UPDATE event_deliveries SET attempts = 0, next_attempt_at = 0 WHERE done_at IS NULL AND attempts >= 5;
+```
 
 ### First-run setup
 

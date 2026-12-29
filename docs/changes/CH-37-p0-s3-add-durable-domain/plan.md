@@ -22,6 +22,7 @@ No real handler is part of this ticket, so the worker ships with an empty consum
 - `backend/src/mastery/repository.rs` — `confirm` uses `outbox::publish`
 - `backend/tests/outbox.rs` (new) — delivery, restart, retry, duplicate, idle, health
 - `backend/tests/practice.rs` — session rollback test
+- `backend/tests/http.rs` — the fixture keeps its database, which `/health` now reads
 - `README.md` — short paragraph: delivery, `failedEvents`, how to retry
 
 ## Code map

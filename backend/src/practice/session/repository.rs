@@ -1,7 +1,10 @@
 //! Every query is scoped by `owner_id`. Each transaction writes first, so it waits for the lock
 //! instead of failing after a read.
 
-use crate::practice::repository::Update;
+use crate::{
+    outbox::{self, Kind},
+    practice::repository::Update,
+};
 use serde::Serialize;
 use sqlx::{FromRow, Result, SqliteConnection, SqlitePool};
 
@@ -191,14 +194,13 @@ pub async fn complete(
         .await?;
         return Ok(repeated(same));
     }
-    sqlx::query(
-        "INSERT INTO outbox_events (owner_id, type, subject_id, created_at) \
-         VALUES (?, 'LearningSessionCompleted', ?, ?)",
+    outbox::publish(
+        &mut transaction,
+        owner_id,
+        Kind::LearningSessionCompleted,
+        id,
+        now,
     )
-    .bind(owner_id)
-    .bind(id)
-    .bind(now)
-    .execute(&mut *transaction)
     .await?;
     transaction.commit().await?;
     Ok(Update::Done)
