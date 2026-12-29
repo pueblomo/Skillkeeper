@@ -1,7 +1,11 @@
 //! Every query is scoped by `owner_id`. Assessments are only added, never changed or deleted.
 
 use super::domain;
-use crate::{curriculum, database::LOCK};
+use crate::{
+    curriculum,
+    database::LOCK,
+    outbox::{self, Kind},
+};
 use serde::Serialize;
 use sqlx::{FromRow, Result, SqlitePool};
 
@@ -178,14 +182,13 @@ pub async fn confirm(
         .execute(&mut *transaction)
         .await?;
     }
-    sqlx::query(
-        "INSERT INTO outbox_events (owner_id, type, subject_id, created_at) \
-         VALUES (?, 'AssessmentCompleted', ?, ?)",
+    outbox::publish(
+        &mut transaction,
+        owner_id,
+        Kind::AssessmentCompleted,
+        new.id,
+        now,
     )
-    .bind(owner_id)
-    .bind(new.id)
-    .bind(now)
-    .execute(&mut *transaction)
     .await?;
     transaction.commit().await?;
     Ok(Confirm::Done)

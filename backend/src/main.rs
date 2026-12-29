@@ -1,6 +1,6 @@
 use skillkeeper::{
     AuthSettings, Config, DEFAULT_DATA_DIR, DEFAULT_MAX_UPLOAD_MB, app_with_uploads, identity,
-    open_database,
+    open_database, outbox,
 };
 use std::{env, error::Error, future::Future, io, path::PathBuf};
 use tokio::net::TcpListener;
@@ -56,9 +56,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let listener = TcpListener::bind(config.bind).await?;
     let shutdown = shutdown_signal()?;
     eprintln!("Skillkeeper listening on {}", listener.local_addr()?);
+    // No consumer yet: events stay untouched and the first one gets them all.
+    let worker = tokio::spawn(outbox::run(pool.clone(), Vec::new(), outbox::POLL_INTERVAL));
     axum::serve(listener, router)
         .with_graceful_shutdown(shutdown)
         .await?;
+    worker.abort();
+    if let Err(error) = worker.await
+        && !error.is_cancelled()
+    {
+        eprintln!("Outbox worker failed: {error}");
+    }
     pool.close().await;
     Ok(())
 }

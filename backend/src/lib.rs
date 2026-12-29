@@ -1,12 +1,13 @@
 //! HTTP entry point for Skillkeeper. Skills and competencies live in `curriculum`,
 //! exercises and practice sessions in `practice`, confirmed assessments in `mastery`, uploaded files
-//! in `attachments`.
+//! in `attachments`, delivery of domain events in `outbox`.
 
 mod attachments;
 mod curriculum;
 mod database;
 pub mod identity;
 mod mastery;
+pub mod outbox;
 mod practice;
 mod text;
 mod web;
@@ -17,11 +18,13 @@ pub use identity::AuthSettings;
 use attachments::Attachments;
 use axum::{
     Json, Router,
+    extract::State,
     http::{HeaderName, HeaderValue, StatusCode, header},
     response::IntoResponse,
     routing::{any, get},
 };
 use serde::Serialize;
+use sqlx::SqlitePool;
 use std::{
     io,
     net::{AddrParseError, SocketAddr},
@@ -56,12 +59,26 @@ impl Config {
 #[derive(Serialize)]
 struct Health {
     status: &'static str,
+    /// Event deliveries given up: a total only, the route needs no sign-in.
+    #[serde(rename = "failedEvents", skip_serializing_if = "Option::is_none")]
+    failed_events: Option<i64>,
 }
 
-async fn health() -> impl IntoResponse {
+/// Always 200: a failed delivery must not restart the container.
+async fn health(State(pool): State<SqlitePool>) -> impl IntoResponse {
+    let (status, failed_events) = match outbox::failed(&pool).await {
+        Ok(count) => ("ok", (count > 0).then_some(count)),
+        Err(error) => {
+            eprintln!("Health check failed: {error}");
+            ("degraded", None)
+        }
+    };
     (
         [(header::CACHE_CONTROL, "no-store")],
-        Json(Health { status: "ok" }),
+        Json(Health {
+            status,
+            failed_events,
+        }),
     )
 }
 
@@ -93,7 +110,7 @@ pub fn app_with_uploads(
         .merge(mastery::router(auth.pool.clone()))
         .merge(attachments::router(attachments));
     Ok(Router::new()
-        .route("/health", get(health))
+        .route("/health", get(health).with_state(auth.pool.clone()))
         .route_service("/", ServeFile::new(index))
         .nest_service("/assets", ServeDir::new(static_dir.join("assets")))
         .nest("/api/v1", identity::router(auth, features))
