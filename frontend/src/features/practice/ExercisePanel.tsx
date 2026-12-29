@@ -13,6 +13,8 @@ import {
   Alert,
   Choice,
   type Failure,
+  FilterSelect,
+  type Option,
   Parts,
   sentence,
   suffix,
@@ -50,40 +52,9 @@ const matches = (exercise: Exercise, filters: Filters) =>
   (!filters.difficulty || exercise.difficulty === filters.difficulty) &&
   (!filters.competency || exercise.competencyIds.includes(filters.competency));
 
-type Option = { value: string; text: string };
 const any: Option = { value: '', text: 'Any' };
 const toOptions = (values: readonly string[]): Option[] =>
   values.map((value) => ({ value, text: sentence(value) }));
-
-function FilterSelect({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: Option[];
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.text}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
 
 function FilterBar({
   filters,
