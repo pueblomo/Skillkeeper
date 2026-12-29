@@ -48,7 +48,7 @@ status: draft
 
 ## Design
 
-### Data (`backend/migrations/0008_knowledge.sql`, all `STRICT`)
+### Data (`backend/migrations/0009_knowledge.sql`, all `STRICT`)
 - `knowledge_items(id PK, owner_id → users ON DELETE CASCADE, kind, title, source, body, status, revision DEFAULT 1, created_at, updated_at, UNIQUE(owner_id, id))`, with `CHECK` on `kind` and `status`.
 - `knowledge_item_tags(owner_id, item_id, tag, PK(item_id, tag))`, key `(owner_id, item_id)` → items, cascade.
 - `knowledge_item_competencies(owner_id, item_id, competency_id, PK(item_id, competency_id))`, composite keys to items (cascade) and competencies (no cascade).
@@ -82,6 +82,6 @@ Unknown `kind` or `status` and missing fields are 422, as elsewhere. File routes
 ## Concerns
 - **Pagination / response size** (quality gates): the list returns every item with its body, like the other lists. At 10 000 characters each this grows fast. Accepted for now with a `shortcut:` comment; issue #13 is "bounded knowledge search and filters".
 - **Shared code moves**: the evidence handlers and the `Evidence` component change. Their existing tests must pass unedited.
-- **Schema change**: migration `0008`. An older binary cannot run on the upgraded database.
+- **Schema change**: migration `0009`. An older binary cannot run on the upgraded database.
 - **Diff size**: over `max_diff_lines = 800`, as earlier slices were.
 - Checked, no strain: owner scoping, parameterised SQL, no unsafe/unwrap/panic, no network calls or scraping, no Hermes, no new dependency, domain free of axum/sqlx, CSP unchanged.

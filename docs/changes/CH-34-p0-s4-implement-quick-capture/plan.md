@@ -1,7 +1,7 @@
 ---
 id: CH-34-p0-s4-implement-quick-capture
 stage: plan
-status: accepted
+status: draft
 ---
 
 # Quick Capture and knowledge inbox — plan
@@ -12,7 +12,7 @@ Add a `knowledge` backend module (one migration, six routes) and a "Knowledge" s
 UI/UX: required
 
 ## Files that change
-- `backend/migrations/0008_knowledge.sql` (new) — four tables
+- `backend/migrations/0009_knowledge.sql` (new) — four tables
 - `backend/src/knowledge.rs` (new) — module root
 - `backend/src/knowledge/api.rs` (new) — routes, including files
 - `backend/src/knowledge/domain.rs` (new) — kinds, statuses, URL/tag/body checks, unit tests
@@ -22,7 +22,7 @@ UI/UX: required
 - `backend/src/practice.rs` — `pub(crate) use domain::distinct`
 - `backend/src/practice/session/evidence.rs` — uses `attachments/links.rs`
 - `backend/src/practice/session/repository.rs` — evidence queries become three SQL constants
-- `backend/src/lib.rs` — `mod knowledge;`, merge the router, module comment
+- `backend/src/lib.rs` — `mod knowledge;`, merge the router, module comment (keep the `outbox` parts)
 - `backend/tests/knowledge.rs` (new) — API tests
 - `frontend/src/shared/api/knowledge.ts` (new) — types and `listKnowledge`
 - `frontend/src/shared/api/evidence.ts` — takes a `path` instead of a session id
@@ -42,10 +42,10 @@ UI/UX: required
 - `backend/src/practice/api.rs:81-126` `checked`, `write_error`, `update_status` — same pattern; foreign key violation is 404
 - `backend/src/practice/repository.rs:49-188` `exercises`, `create`, `update` — list with links, revision check, write first in the transaction
 - `backend/src/practice/session/evidence.rs:19-109` — routes and the spawned upload/remove logic to move
-- `backend/src/practice/session/repository.rs:234-300` `Evidence`, `exists`, `evidence`, `link_evidence`, `unlink_evidence`
+- `backend/src/practice/session/repository.rs:236-306` `Evidence`, `exists`, `evidence`, `link_evidence`, `unlink_evidence`
 - `backend/src/attachments/repository.rs:13-61` `record`, `release`
 - `backend/src/text.rs:6-22` `name`, `line`, `valid_text` (2000, too small for `body`)
-- `backend/src/lib.rs:93-101` `app_with_uploads` — where routers merge
+- `backend/src/lib.rs:93-111` `app_with_uploads` — routers merge at 108-111; `attachments::router` takes `attachments` last, so merge `knowledge` before it with a clone
 - `backend/migrations/0003_practice.sql:18-25` composite key pattern; `0006_attachments.sql:1-23` attachment link rule
 - `backend/tests/practice.rs:28-200` `Server` and helpers — copy what is needed into the new test file
 - `backend/tests/attachments.rs:105-145` how files and rows are counted
@@ -69,6 +69,7 @@ UI/UX: required
    - Move the `FileEntry` row (was `Evidence`) and the `{maxBytes, extensions, items}` response with it.
    - `attach` and `detach` keep the `tokio::spawn`, transaction, `keep` and `release` order exactly.
    - Each module checks that the parent belongs to the owner before calling.
+   - In `session/repository.rs` change only the evidence part; leave the `outbox` import and `outbox::publish` in `complete` alone.
    - `tests/attachments.rs` passes unchanged.
 3. **`knowledge/domain.rs`**: enums (`SCREAMING_SNAKE_CASE`), `valid_url`, source/body/tag rules, with inline tests. No URL crate, no axum types.
 4. **`knowledge/repository.rs` and `api.rs`**:
@@ -112,13 +113,13 @@ UI/UX: required
     - competency "Material" lists linked items, also an archived one; closed by default
     - load failure and retry; no section when signed out
 13. **e2e** (CI only), before the 375 px check: capture a note, link it to "Testing", find it under Material, archive it, reload, see it under Archived. Scope lookups to the "Knowledge" region.
-14. **README** line 9.
+14. **README** line 9 (status line only; leave "Domain events" as it is).
 
 ## Risks
 - Moving evidence code could break shipped uploads. The existing Rust and UI tests for them must pass unedited.
 - A new section adds more "Title", "Status" and "Competency" labels. Unscoped queries in old tests or e2e could become ambiguous; fix by new wording, not by editing old assertions.
 - The hand-written Markdown renderer is a subset. It builds React elements only, so a parsing mistake can look wrong but cannot run anything.
-- An image with migration `0008` cannot go back to the old binary. Back up `/data` before upgrading.
+- An image with migration `0009` cannot go back to the old binary. Back up `/data` before upgrading.
 - The browser test runs only in CI.
 
 ## Left out deliberately
@@ -127,7 +128,7 @@ UI/UX: required
 - Changing an item's kind.
 - Picking an already uploaded file; files are uploaded to the item.
 - Tags or competency links in the capture form — "organize it later".
-- Pagination, server-side filters, events (`ResourceAdded` has no consumer yet).
+- Pagination, server-side filters, events: the outbox exists now, but `ResourceAdded` has no consumer, so nothing is published.
 
 ## Proof
 ```bash
@@ -142,4 +143,4 @@ cd frontend && ./node_modules/.bin/vitest run --reporter=verbose src/App.knowled
 - [x] May the kind of an item be changed later? Default: no. → no (default)
 - [x] Is delete needed? Default: no, only the status "Archived". → no, only the status "Archived" (default)
 - [x] The change will exceed the 800-line diff limit. Split it? Default: no, one change. → no, one change (default)
-- [x] May the change add migration `0008_knowledge.sql` and extend `frontend/e2e/auth.spec.ts`? Default: yes. → yes (default)
+- [x] May the change add migration `0009_knowledge.sql` and extend `frontend/e2e/auth.spec.ts`? Default: yes. → yes (default)
