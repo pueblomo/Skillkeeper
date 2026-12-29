@@ -1169,6 +1169,41 @@ async fn a_refused_completion_leaves_the_session_running() {
     assert_eq!(server.session(&alice, &id).await["status"], "STARTED");
 }
 
+// CH-37 R1
+#[tokio::test]
+async fn a_session_without_its_event_stays_running() {
+    let server = server().await;
+    let alice = server.owner().await;
+    let id = server.start(&alice, json!({})).await;
+    sqlx::query(
+        "CREATE TRIGGER no_events BEFORE INSERT ON outbox_events \
+         BEGIN SELECT RAISE(ABORT, 'no events'); END",
+    )
+    .execute(&server.pool)
+    .await
+    .expect("create trigger");
+    let before = server.session_rows().await;
+    let body = json!({"durationMinutes": 5});
+
+    let reply = server.complete(&alice, &id, body.clone()).await;
+    assert_eq!(
+        reply.status,
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "{}",
+        reply.json
+    );
+    assert_eq!(server.session_rows().await, before);
+
+    // Only the event was in the way.
+    sqlx::query("DROP TRIGGER no_events")
+        .execute(&server.pool)
+        .await
+        .expect("drop trigger");
+    let reply = server.complete(&alice, &id, body).await;
+    assert_eq!(reply.status, StatusCode::NO_CONTENT, "{}", reply.json);
+    assert_eq!(server.events().await, [done(&id, &alice)]);
+}
+
 // S2, S10, S11, S12
 #[tokio::test]
 async fn an_ended_session_accepts_only_the_same_request_again() {
